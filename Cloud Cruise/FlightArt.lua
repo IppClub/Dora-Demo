@@ -1,75 +1,441 @@
-local D=require('Dora');local V,C=D.Vec2,D.Color
-local A={ink=0xff203f52,muted=0xff718f9d,orange=0xffe76f48}
-function A.poly(d,points,c) local p={};for _,v in ipairs(points) do p[#p+1]=V(v[1],v[2]) end;d:drawPolygon(p,C(c)) end
-function A.box(d,x,y,w,h,c) A.poly(d,{{x,y},{x+w,y},{x+w,y+h},{x,y+h}},c) end
-function A.dot(d,x,y,r,c) d:drawDot(V(x,y),r,C(c)) end
-function A.line(d,x,y,x2,y2,r,c) d:drawSegment(V(x,y),V(x2,y2),r,C(c)) end
-function A.pill(d,x,y,w,h,c)
- local points={};local r=h/2
- for i=0,12 do local a=math.pi/2+i*math.pi/12;points[#points+1]={x+r+math.cos(a)*r,y+r+math.sin(a)*r} end
- for i=0,12 do local a=-math.pi/2+i*math.pi/12;points[#points+1]={x+w-r+math.cos(a)*r,y+r+math.sin(a)*r} end
- A.poly(d,points,c)
-end
-function A.cloud(d,x,y,s,alpha)
- local c=alpha or 0x66ffffff
- A.dot(d,x,y,17*s,c);A.dot(d,x+19*s,y+8*s,23*s,c);A.dot(d,x+45*s,y,17*s,c)
- A.box(d,x,y-16*s,45*s,23*s,c)
-end
-function A.sky(d,w,t,distance)
- -- Vertex colors produce a continuous sky gradient.
- local bottom,top=C(0xffffe6c3),C(0xff91c6d6)
- d:drawVertices({{V(0,0),bottom},{V(w,0),bottom},{V(w,640),top},{V(0,0),bottom},{V(w,640),top},{V(0,640),top}})
- A.dot(d,w*.78,461,49,0x18ffffff);A.dot(d,w*.78,461,34,0x42fff7da);A.dot(d,w*.78,461,23,0xfffff5d7)
- for i=0,7 do
-  local x=((i*173-distance*.14)%(w+220))-110
-  A.cloud(d,x,330+(i*61)%185,.65+(i%3)*.22,0xffd4e7e5)
- end
- local ridge={{0,0}};for x=-40,w+45,40 do ridge[#ridge+1]={x,116+math.sin((x+distance*.08)*.013)*22+math.sin(x*.033)*14} end;ridge[#ridge+1]={w,0};A.poly(d,ridge,0xffa8c3c1)
- local near={{0,0}};for x=-35,w+45,35 do near[#near+1]={x,67+math.sin((x+distance*.16)*.021)*15} end;near[#near+1]={w,0};A.poly(d,near,0xff779f9f)
- for i=0,4 do A.cloud(d,((i*210-distance*.3)%(w+240))-120,37+(i%2)*21,1.9,0xffd2e1d7) end
-end
-function A.gate(d,g,time)
- local x=g.x;local lo=g.center-g.gap/2;local hi=g.center+g.gap/2
- A.box(d,x-25,0,50,lo,0xff507b86);A.box(d,x-25,hi,50,554-hi,0xff507b86)
- A.box(d,x-18,0,8,lo,0xff69939c);A.box(d,x-18,hi,8,554-hi,0xff69939c)
- A.box(d,x+17,0,8,lo,0xff3f6671);A.box(d,x+17,hi,8,554-hi,0xff3f6671)
- for _,edge in ipairs({lo-9,hi}) do
-  A.box(d,x-29,edge,58,9,0xfff2dcc0)
-  for j=-2,2 do A.poly(d,{{x+j*12-5,edge},{x+j*12+1,edge},{x+j*12+7,edge+9},{x+j*12+1,edge+9}},0xffde8259) end
- end
- A.box(d,x-29,lo-13,58,4,0xff345b66);A.box(d,x-29,hi+9,58,4,0xff345b66)
- for y=20,540,30 do if y<lo-20 or y>hi+20 then A.line(d,x-9,y,x+10,y,1,0xff416977) end end
- -- Dashed beacon through the opening shows the safe flight corridor.
- for y=lo+18,hi-18,18 do A.line(d,x,y,x,y+5,.8,0x44ffffff) end
- -- Small paired chevrons reveal the direction of the moving opening.
- local dir=(g.vy or 1)>=0 and 1 or -1
- for _,offset in ipairs({-7,7}) do
-  local cy=g.center+offset
-  A.line(d,x-5,cy-dir*3,x,cy+dir*2,1.1,0xaafff4d8)
-  A.line(d,x,cy+dir*2,x+5,cy-dir*3,1.1,0xaafff4d8)
- end
- local pulse=.5+.5*math.sin(time*3)
- A.dot(d,x,lo+4,4+pulse*2,0x33ffe4a8);A.dot(d,x,lo+4,2.4,0xffffcc7a)
- A.dot(d,x,hi-4,4+pulse*2,0x33ffe4a8);A.dot(d,x,hi-4,2.4,0xffffcc7a)
-end
-function A.plane(d,x,y,angle,time,scale)
- scale=scale or 1;local a=angle*math.pi/180;local co,si=math.cos(a),math.sin(a)
- local function point(px,py) return {x+(px*co-py*si)*scale,y+(px*si+py*co)*scale} end
- local function shape(pts,c) local t={};for _,p in ipairs(pts) do t[#t+1]=point(p[1],p[2]) end;A.poly(d,t,c) end
- local function dot(px,py,r,c) local p=point(px,py);A.dot(d,p[1],p[2],r*scale,c) end
- -- Wing silhouette, fuselage, cockpit and striped tail; all rotate together.
- shape({{-11,3},{-21,21},{-11,21},{8,4}},0xffcf6346)
- shape({{-13,4},{-32,13},{-33,5},{-26,-2}},0xffe66d47)
- shape({{-31,2},{-16,8},{13,7},{26,1},{21,-5},{-18,-6}},0xff365c6b)
- shape({{-32,4},{-14,11},{12,10},{26,4},{21,-2},{-18,-3}},0xfffff6df)
- shape({{-10,1},{-21,-21},{-9,-21},{12,1}},0xffee8051)
- shape({{-18,-17},{-11,-17},{-10,-20},{-20,-20}},0xfffff6df)
- shape({{-1,10},{4,16},{13,14},{16,9}},0xff365e70)
- shape({{4,13},{7,15},{12,13},{13,11}},0xff9ed9e2)
- shape({{-25,6},{-31,15},{-25,15},{-18,8}},0xffe77b53)
- dot(22,4,3.2,0xffed8051)
- local h=10+math.sin(time*65)*6;local p=point(27,-h);local q=point(27,h)
- A.line(d,p[1],p[2],q[1],q[2],1.6*scale,0xff436779)
- dot(27,3,2,0xffffe3b8)
-end
-return A
+-- [ts]: FlightArt.ts
+local ____exports = {} -- 1
+local ____Dora = require("Dora") -- 1
+local Color = ____Dora.Color -- 1
+local Vec2 = ____Dora.Vec2 -- 1
+____exports.ink = 4280303442 -- 3
+____exports.muted = 4285632413 -- 4
+____exports.orange = 4293357384 -- 5
+function ____exports.poly(node, points, color) -- 9
+	local vertices = {} -- 10
+	for ____, ____value in ipairs(points) do -- 11
+		local x = ____value[1] -- 11
+		local y = ____value[2] -- 11
+		vertices[#vertices + 1] = Vec2(x, y) -- 11
+	end -- 11
+	node:drawPolygon( -- 12
+		vertices, -- 12
+		Color(color) -- 12
+	) -- 12
+end -- 9
+function ____exports.box(node, x, y, width, height, color) -- 15
+	node:drawPolygon( -- 16
+		{ -- 16
+			Vec2(x, y), -- 17
+			Vec2(x + width, y), -- 17
+			Vec2(x + width, y + height), -- 18
+			Vec2(x, y + height) -- 18
+		}, -- 18
+		Color(color) -- 19
+	) -- 19
+end -- 15
+function ____exports.dot(node, x, y, radius, color) -- 22
+	node:drawDot( -- 23
+		Vec2(x, y), -- 23
+		radius, -- 23
+		Color(color) -- 23
+	) -- 23
+end -- 22
+function ____exports.line(node, x1, y1, x2, y2, radius, color) -- 26
+	node:drawSegment( -- 27
+		Vec2(x1, y1), -- 27
+		Vec2(x2, y2), -- 27
+		radius, -- 27
+		Color(color) -- 27
+	) -- 27
+end -- 26
+function ____exports.pill(node, x, y, width, height, color) -- 30
+	local radius = height / 2 -- 31
+	local vertices = {} -- 32
+	do -- 32
+		local step = 0 -- 33
+		while step <= 12 do -- 33
+			local angle = math.pi / 2 + step * math.pi / 12 -- 34
+			vertices[#vertices + 1] = Vec2( -- 35
+				x + radius + math.cos(angle) * radius, -- 35
+				y + radius + math.sin(angle) * radius -- 35
+			) -- 35
+			step = step + 1 -- 33
+		end -- 33
+	end -- 33
+	do -- 33
+		local step = 0 -- 37
+		while step <= 12 do -- 37
+			local angle = -math.pi / 2 + step * math.pi / 12 -- 38
+			vertices[#vertices + 1] = Vec2( -- 39
+				x + width - radius + math.cos(angle) * radius, -- 39
+				y + radius + math.sin(angle) * radius -- 39
+			) -- 39
+			step = step + 1 -- 37
+		end -- 37
+	end -- 37
+	node:drawPolygon( -- 41
+		vertices, -- 41
+		Color(color) -- 41
+	) -- 41
+end -- 30
+function ____exports.cloud(node, x, y, scale, color) -- 44
+	if color == nil then -- 44
+		color = 1728053247 -- 44
+	end -- 44
+	____exports.dot( -- 45
+		node, -- 45
+		x, -- 45
+		y, -- 45
+		17 * scale, -- 45
+		color -- 45
+	) -- 45
+	____exports.dot( -- 46
+		node, -- 46
+		x + 19 * scale, -- 46
+		y + 8 * scale, -- 46
+		23 * scale, -- 46
+		color -- 46
+	) -- 46
+	____exports.dot( -- 47
+		node, -- 47
+		x + 45 * scale, -- 47
+		y, -- 47
+		17 * scale, -- 47
+		color -- 47
+	) -- 47
+	____exports.box( -- 48
+		node, -- 48
+		x, -- 48
+		y - 16 * scale, -- 48
+		45 * scale, -- 48
+		23 * scale, -- 48
+		color -- 48
+	) -- 48
+end -- 44
+local function wrap(position, period) -- 52
+	return position - math.floor(position / period) * period -- 53
+end -- 52
+function ____exports.sky(node, width, _time, distance) -- 56
+	local horizon = Color(4294960835) -- 57
+	local zenith = Color(4287743702) -- 58
+	node:drawVertices({ -- 59
+		{ -- 60
+			Vec2(0, 0), -- 60
+			horizon -- 60
+		}, -- 60
+		{ -- 60
+			Vec2(width, 0), -- 60
+			horizon -- 60
+		}, -- 60
+		{ -- 60
+			Vec2(width, 640), -- 60
+			zenith -- 60
+		}, -- 60
+		{ -- 61
+			Vec2(0, 0), -- 61
+			horizon -- 61
+		}, -- 61
+		{ -- 61
+			Vec2(width, 640), -- 61
+			zenith -- 61
+		}, -- 61
+		{ -- 61
+			Vec2(0, 640), -- 61
+			zenith -- 61
+		} -- 61
+	}) -- 61
+	local sunX = width * 0.78 -- 64
+	____exports.dot( -- 65
+		node, -- 65
+		sunX, -- 65
+		461, -- 65
+		49, -- 65
+		419430399 -- 65
+	) -- 65
+	____exports.dot( -- 66
+		node, -- 66
+		sunX, -- 66
+		461, -- 66
+		34, -- 66
+		1124071386 -- 66
+	) -- 66
+	____exports.dot( -- 67
+		node, -- 67
+		sunX, -- 67
+		461, -- 67
+		23, -- 67
+		4294964695 -- 67
+	) -- 67
+	do -- 67
+		local index = 0 -- 69
+		while index < 8 do -- 69
+			local x = wrap(index * 173 - distance * 0.14, width + 220) - 110 -- 70
+			local y = 330 + index * 61 % 185 -- 71
+			____exports.cloud( -- 72
+				node, -- 72
+				x, -- 72
+				y, -- 72
+				0.65 + index % 3 * 0.22, -- 72
+				4292143077 -- 72
+			) -- 72
+			index = index + 1 -- 69
+		end -- 69
+	end -- 69
+	local distantRidge = {{0, 0}} -- 75
+	do -- 75
+		local x = -40 -- 76
+		while x <= width + 45 do -- 76
+			local y = 116 + math.sin((x + distance * 0.08) * 0.013) * 22 + math.sin(x * 0.033) * 14 -- 77
+			distantRidge[#distantRidge + 1] = {x, y} -- 78
+			x = x + 40 -- 76
+		end -- 76
+	end -- 76
+	distantRidge[#distantRidge + 1] = {width, 0} -- 80
+	____exports.poly(node, distantRidge, 4289250241) -- 81
+	local nearRidge = {{0, 0}} -- 83
+	do -- 83
+		local x = -35 -- 84
+		while x <= width + 45 do -- 84
+			nearRidge[#nearRidge + 1] = { -- 85
+				x, -- 85
+				67 + math.sin((x + distance * 0.16) * 0.021) * 15 -- 85
+			} -- 85
+			x = x + 35 -- 84
+		end -- 84
+	end -- 84
+	nearRidge[#nearRidge + 1] = {width, 0} -- 87
+	____exports.poly(node, nearRidge, 4286029727) -- 88
+	do -- 88
+		local index = 0 -- 90
+		while index < 5 do -- 90
+			local x = wrap(index * 210 - distance * 0.3, width + 240) - 120 -- 91
+			____exports.cloud( -- 92
+				node, -- 92
+				x, -- 92
+				37 + index % 2 * 21, -- 92
+				1.9, -- 92
+				4292010455 -- 92
+			) -- 92
+			index = index + 1 -- 90
+		end -- 90
+	end -- 90
+end -- 56
+function ____exports.gate(node, opening, time) -- 103
+	local x = opening.x -- 104
+	local lowerEdge = opening.center - opening.gap / 2 -- 105
+	local upperEdge = opening.center + opening.gap / 2 -- 106
+	local upperHeight = 554 - upperEdge -- 107
+	____exports.box( -- 109
+		node, -- 109
+		x - 25, -- 109
+		0, -- 109
+		50, -- 109
+		lowerEdge, -- 109
+		4283464582 -- 109
+	) -- 109
+	____exports.box( -- 110
+		node, -- 110
+		x - 25, -- 110
+		upperEdge, -- 110
+		50, -- 110
+		upperHeight, -- 110
+		4283464582 -- 110
+	) -- 110
+	____exports.box( -- 111
+		node, -- 111
+		x - 18, -- 111
+		0, -- 111
+		8, -- 111
+		lowerEdge, -- 111
+		4285109148 -- 111
+	) -- 111
+	____exports.box( -- 112
+		node, -- 112
+		x - 18, -- 112
+		upperEdge, -- 112
+		8, -- 112
+		upperHeight, -- 112
+		4285109148 -- 112
+	) -- 112
+	____exports.box( -- 113
+		node, -- 113
+		x + 17, -- 113
+		0, -- 113
+		8, -- 113
+		lowerEdge, -- 113
+		4282345073 -- 113
+	) -- 113
+	____exports.box( -- 114
+		node, -- 114
+		x + 17, -- 114
+		upperEdge, -- 114
+		8, -- 114
+		upperHeight, -- 114
+		4282345073 -- 114
+	) -- 114
+	for ____, edge in ipairs({lowerEdge - 9, upperEdge}) do -- 117
+		____exports.box( -- 118
+			node, -- 118
+			x - 29, -- 118
+			edge, -- 118
+			58, -- 118
+			9, -- 118
+			4294106304 -- 118
+		) -- 118
+		do -- 118
+			local stripe = -2 -- 119
+			while stripe <= 2 do -- 119
+				local stripeX = x + stripe * 12 -- 120
+				____exports.poly(node, {{stripeX - 5, edge}, {stripeX + 1, edge}, {stripeX + 7, edge + 9}, {stripeX + 1, edge + 9}}, 4292772441) -- 121
+				stripe = stripe + 1 -- 119
+			end -- 119
+		end -- 119
+	end -- 119
+	____exports.box( -- 127
+		node, -- 127
+		x - 29, -- 127
+		lowerEdge - 13, -- 127
+		58, -- 127
+		4, -- 127
+		4281621350 -- 127
+	) -- 127
+	____exports.box( -- 128
+		node, -- 128
+		x - 29, -- 128
+		upperEdge + 9, -- 128
+		58, -- 128
+		4, -- 128
+		4281621350 -- 128
+	) -- 128
+	do -- 128
+		local y = 20 -- 129
+		while y <= 540 do -- 129
+			if y < lowerEdge - 20 or y > upperEdge + 20 then -- 129
+				____exports.line( -- 130
+					node, -- 130
+					x - 9, -- 130
+					y, -- 130
+					x + 10, -- 130
+					y, -- 130
+					1, -- 130
+					4282476919 -- 130
+				) -- 130
+			end -- 130
+			y = y + 30 -- 129
+		end -- 129
+	end -- 129
+	do -- 129
+		local y = lowerEdge + 18 -- 133
+		while y <= upperEdge - 18 do -- 133
+			____exports.line( -- 134
+				node, -- 134
+				x, -- 134
+				y, -- 134
+				x, -- 134
+				y + 5, -- 134
+				0.8, -- 134
+				1157627903 -- 134
+			) -- 134
+			y = y + 18 -- 133
+		end -- 133
+	end -- 133
+	local direction = (opening.vy or 1) >= 0 and 1 or -1 -- 136
+	for ____, offset in ipairs({-7, 7}) do -- 137
+		local y = opening.center + offset -- 138
+		____exports.line( -- 139
+			node, -- 139
+			x - 5, -- 139
+			y - direction * 3, -- 139
+			x, -- 139
+			y + direction * 2, -- 139
+			1.1, -- 139
+			2868901080 -- 139
+		) -- 139
+		____exports.line( -- 140
+			node, -- 140
+			x, -- 140
+			y + direction * 2, -- 140
+			x + 5, -- 140
+			y - direction * 3, -- 140
+			1.1, -- 140
+			2868901080 -- 140
+		) -- 140
+	end -- 140
+	local pulse = 0.5 + 0.5 * math.sin(time * 3) -- 142
+	for ____, y in ipairs({lowerEdge + 4, upperEdge - 4}) do -- 143
+		____exports.dot( -- 144
+			node, -- 144
+			x, -- 144
+			y, -- 144
+			4 + pulse * 2, -- 144
+			872408232 -- 144
+		) -- 144
+		____exports.dot( -- 145
+			node, -- 145
+			x, -- 145
+			y, -- 145
+			2.4, -- 145
+			4294954106 -- 145
+		) -- 145
+	end -- 145
+end -- 103
+function ____exports.plane(node, x, y, angle, time, scale) -- 149
+	if scale == nil then -- 149
+		scale = 1 -- 149
+	end -- 149
+	local radians = angle * math.pi / 180 -- 150
+	local cosine = math.cos(radians) -- 151
+	local sine = math.sin(radians) -- 152
+	local function toWorld(localX, localY) -- 154
+		return Vec2(x + (localX * cosine - localY * sine) * scale, y + (localX * sine + localY * cosine) * scale) -- 155
+	end -- 154
+	local function shape(points, color) -- 157
+		local vertices = {} -- 158
+		for ____, ____value in ipairs(points) do -- 159
+			local localX = ____value[1] -- 159
+			local localY = ____value[2] -- 159
+			vertices[#vertices + 1] = toWorld(localX, localY) -- 159
+		end -- 159
+		node:drawPolygon( -- 160
+			vertices, -- 160
+			Color(color) -- 160
+		) -- 160
+	end -- 157
+	shape({{-11, 3}, {-21, 21}, {-11, 21}, {8, 4}}, 4291781446) -- 164
+	shape({{-13, 4}, {-32, 13}, {-33, 5}, {-26, -2}}, 4293291335) -- 165
+	shape({ -- 166
+		{-31, 2}, -- 166
+		{-16, 8}, -- 166
+		{13, 7}, -- 166
+		{26, 1}, -- 166
+		{21, -5}, -- 166
+		{-18, -6} -- 166
+	}, 4281752683) -- 166
+	shape({ -- 167
+		{-32, 4}, -- 167
+		{-14, 11}, -- 167
+		{12, 10}, -- 167
+		{26, 4}, -- 167
+		{21, -2}, -- 167
+		{-18, -3} -- 167
+	}, 4294964959) -- 167
+	shape({{-10, 1}, {-21, -21}, {-9, -21}, {12, 1}}, 4293820497) -- 168
+	shape({{-18, -17}, {-11, -17}, {-10, -20}, {-20, -20}}, 4294964959) -- 169
+	shape({{-1, 10}, {4, 16}, {13, 14}, {16, 9}}, 4281753200) -- 170
+	shape({{4, 13}, {7, 15}, {12, 13}, {13, 11}}, 4288600546) -- 171
+	shape({{-25, 6}, {-31, 15}, {-25, 15}, {-18, 8}}, 4293360467) -- 172
+	node:drawDot( -- 173
+		toWorld(22, 4), -- 173
+		3.2 * scale, -- 173
+		Color(4293754961) -- 173
+	) -- 173
+	local bladeHeight = 10 + math.sin(time * 65) * 6 -- 175
+	node:drawSegment( -- 176
+		toWorld(27, -bladeHeight), -- 176
+		toWorld(27, bladeHeight), -- 176
+		1.6 * scale, -- 176
+		Color(4282607481) -- 176
+	) -- 176
+	node:drawDot( -- 177
+		toWorld(27, 3), -- 177
+		2 * scale, -- 177
+		Color(4294960056) -- 177
+	) -- 177
+end -- 149
+return ____exports -- 149
