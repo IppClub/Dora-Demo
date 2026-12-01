@@ -29,6 +29,7 @@ Each demo is organized in its folder with source files, assets.
 - [Fruit 2048](Fruit%202048/README.md): a portrait-friendly puzzle with procedural fruit artwork, swipe and keyboard controls, merge animations, and persistent best scores.
 - [Strange Snake](Strange%20Snake/README.md): a neon snake-and-breakout arcade game with paddle aiming, one random food target, and mouse, keyboard, and touch controls.
 - [Cloud Cruise](Cloud%20Cruise/README.md): an inertial flight game with altitude holding, independently moving gates, capped difficulty progression, and portrait/landscape layouts.
+- [Signal Run](Signal%20Run/README.md): a 56-second playable short that flies from a TIC-80 cartridge through a 2D harbor into a 3D strait.
 
 ## Getting Started
 
