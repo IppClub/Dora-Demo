@@ -8,6 +8,8 @@ local function samePoint(a,b)
 end
 
 function WetDeck.new(paving,view,camera,hidden,sun,terrain,reflectionTerrain)
+	-- Use the runway model's baked material in the Web Player.
+	if D.App.platform == "Web" then return end
 	local loaded, effect, pass = pcall(function()
 		local shader = D.SpriteEffect("builtin:vs_sprite","Shader/fs_wet_deck.sc")
 		return shader,shader:get(1)

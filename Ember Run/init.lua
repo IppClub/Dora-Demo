@@ -24,19 +24,48 @@ loading:schedule(D.once(function()
 	-- project. Let that sweep finish before scheduling the new imports.
 	D.sleep(.10)
 	local files = World.preload()
-	local okay = D.Cache:loadAsync(files,function(progress)
+	local function updateProgress(progress)
 		status.text = ("装载航道  %d%%"):format(math.floor(progress*100))
-	end)
-	if not okay then
-		status.text = "航道资源读取失败"
-		for _, file in ipairs(files) do
-			local report = D.Cache:getLoadDiagnostics(file)
-			if report and report ~= "" and D.Cache:getLoadState(file) ~= "ready" then
-				print("[EMBER RUN] "..report)
+	end
+	local webPreload
+	if D.Cache then
+		local okay = D.Cache:loadAsync(files,updateProgress)
+		if not okay then
+			status.text = "航道资源读取失败"
+			for _, file in ipairs(files) do
+				local report = D.Cache:getLoadDiagnostics(file)
+				if report and report ~= "" and D.Cache:getLoadState(file) ~= "ready" then
+					print("[EMBER RUN] "..report)
+				end
 			end
+			return
 		end
-		return
+	elseif D.App.platform == "Web" then
+		-- Each constructor populates the engine's cache. Keep the models hidden
+		-- until Flight creates its own instances and yield between imports.
+		webPreload = D.Node3D()
+		webPreload.visible = false
+		D.Director.entry.scene:addChild(webPreload)
+		for i,file in ipairs(files) do
+			local isModel = file:sub(-4) == ".glb"
+			local asset
+			if isModel then
+				asset = D.Model3D(file)
+				if asset then webPreload:addChild(asset) end
+			else
+				asset = D.Texture2D(file)
+			end
+			if not asset then
+				print("[EMBER RUN] Failed to preload "..file)
+				status.text = "航道资源读取失败"
+				webPreload:removeFromParent()
+				return
+			end
+			updateProgress(i/#files)
+			D.sleep()
+		end
 	end
 	require("Flight")
+	if webPreload then webPreload:removeFromParent() end
 	loading:removeFromParent()
 end))

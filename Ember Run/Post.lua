@@ -26,6 +26,8 @@ local function targetAt(w,h,format,depth)
 end
 
 function Post.install(parent, camera, options)
+	-- The Web Player draws the 3D scene directly to its canvas.
+	if D.App.platform == "Web" then return function() end end
 	options = options or {}
 	local grade = loadEffect("grade")
 	local extract = grade and loadEffect("bloom")

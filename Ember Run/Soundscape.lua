@@ -21,7 +21,7 @@ end
 
 local function loadSource(parent, name, bus, loop)
 	local file = "Audio/Soundscape/" .. name .. ".ogg"
-	assert(D.Cache:load(file), file)
+	if D.Cache then assert(D.Cache:load(file), file) end
 	local source = assert(D.AudioSource(file, false, bus), file)
 	source.volume, source.looping = 0, loop
 	parent:addChild(source)
