@@ -158,284 +158,287 @@ function BoardView.prototype.layout(self, viewWidth, viewHeight) -- 192
 	local cell = math.floor(math.min(availWidth, availHeight) / self.cols) -- 196
 	local defaultCenterY = (margin - HUD_HEIGHT) / 2 + 40 -- 197
 	local defaultBoardSize = cell * self.cols -- 198
-	local boardTopY = math.min(defaultCenterY + defaultBoardSize / 2, viewHeight / 2 - margin - 144) -- 202
+	local boardTopY = math.min(defaultCenterY + defaultBoardSize / 2, viewHeight / 2 - margin - 144) -- 199
 	local footerTopY = -viewHeight / 2 + 88 -- 203
-	cell = math.min(cell, math.floor((boardTopY - footerTopY) / self.cols)) -- 204
-	if cell < 24 then -- 196
-		cell = 24 -- 198
-	end -- 198
-	self.cellSize = cell -- 200
-	self.boardSize = cell * self.cols -- 201
-	self.root.size = Size(self.boardSize, self.boardSize) -- 202
-	self.root.position = Vec2(0, boardTopY - self.boardSize / 2) -- 211
-	self:redrawPanel() -- 204
-	self.effects:layout(viewWidth, viewHeight) -- 205
-	do -- 205
-		local i = 0 -- 206
-		while i < #self.tiles do -- 206
-			self:refreshTile(self.tiles[i + 1]) -- 207
-			self.tiles[i + 1].node.position = self:cellCenter(self.tiles[i + 1].row, self.tiles[i + 1].col) -- 208
-			i = i + 1 -- 206
-		end -- 206
+	cell = math.min( -- 204
+		cell, -- 204
+		math.floor((boardTopY - footerTopY) / self.cols) -- 204
+	) -- 204
+	if cell < 24 then -- 204
+		cell = 24 -- 206
 	end -- 206
+	self.cellSize = cell -- 208
+	self.boardSize = cell * self.cols -- 209
+	self.root.size = Size(self.boardSize, self.boardSize) -- 210
+	self.root.position = Vec2(0, boardTopY - self.boardSize / 2) -- 211
+	self:redrawPanel() -- 212
+	self.effects:layout(viewWidth, viewHeight) -- 213
+	do -- 213
+		local i = 0 -- 214
+		while i < #self.tiles do -- 214
+			self:refreshTile(self.tiles[i + 1]) -- 215
+			self.tiles[i + 1].node.position = self:cellCenter(self.tiles[i + 1].row, self.tiles[i + 1].col) -- 216
+			i = i + 1 -- 214
+		end -- 214
+	end -- 214
 end -- 192
-function BoardView.prototype.boardBottomY(self) -- 213
-	return self.root.position.y - self.boardSize / 2 -- 214
-end -- 213
-function BoardView.prototype.redrawPanel(self) -- 218
-	self.panelCanvas:clear() -- 219
-	local size = self.boardSize -- 220
-	roundedRect( -- 221
-		self.panelCanvas, -- 221
-		size / 2, -- 221
-		size / 2 - 3, -- 221
-		size + 8, -- 221
-		size + 8, -- 221
-		17, -- 221
-		Color(183, 202, 173, 110) -- 221
-	) -- 221
-	roundedRect( -- 222
-		self.panelCanvas, -- 222
-		size / 2, -- 222
-		size / 2, -- 222
-		size + 8, -- 222
-		size + 8, -- 222
-		17, -- 222
-		COLOR_PANEL -- 222
-	) -- 222
-	local half = self.cellSize / 2 - CELL_GAP -- 223
-	do -- 223
-		local row = 0 -- 224
-		while row < self.rows do -- 224
-			do -- 224
-				local col = 0 -- 225
-				while col < self.cols do -- 225
-					local p = self:cellCenter(row, col) -- 226
-					roundedRect( -- 227
-						self.panelCanvas, -- 227
-						p.x, -- 227
-						p.y, -- 227
-						half * 2, -- 227
-						half * 2, -- 227
-						10, -- 227
-						COLOR_SLOT -- 227
-					) -- 227
-					col = col + 1 -- 225
-				end -- 225
-			end -- 225
-			row = row + 1 -- 224
-		end -- 224
-	end -- 224
-end -- 218
-function BoardView.prototype.createTile(self, row, col, value) -- 232
-	local node = Node() -- 233
-	node.order = Z_TILE -- 234
-	node.position = self:cellCenter(row, col) -- 235
-	node:addTo(self.tileLayer) -- 236
-	local canvas = DrawNode() -- 238
-	canvas.order = Z_TILE -- 239
-	canvas:addTo(node) -- 240
-	local tile = __TS__New( -- 242
-		____exports.TileView, -- 242
-		node, -- 242
-		canvas, -- 242
-		value, -- 242
-		row, -- 242
-		col -- 242
-	) -- 242
-	self:refreshTile(tile) -- 243
-	return tile -- 244
-end -- 232
-function BoardView.prototype.refreshTile(self, tile) -- 248
-	local tier = tierOfValue(tile.value) -- 249
-	if tier < 0 then -- 249
-		tier = 10 -- 251
-	end -- 251
-	local def = fruitOfTier(tier) -- 253
-	tile.canvas.position = Vec2(0, self.cellSize * 0.1) -- 254
-	drawFruit(tile.canvas, tier, self.cellSize * 0.29) -- 255
-	self:refreshNumber(tile, def) -- 256
-end -- 248
-function BoardView.prototype.refreshNumber(self, tile, def) -- 261
-	local size = numberFontSize(self.cellSize) -- 262
-	if tile.numberLabel and tile.numberSize ~= size then -- 262
-		tile.numberLabel:removeFromParent() -- 264
-		tile.numberLabel = nil -- 265
-	end -- 265
-	if not tile.numberLabel then -- 265
-		local created = Label(FONT_NAME, size * 3, false) -- 268
-		if not created then -- 268
-			return -- 270
-		end -- 270
-		local ____temp_0 = 1 / 3 -- 272
-		created.scaleY = ____temp_0 -- 272
-		created.scaleX = ____temp_0 -- 272
-		created.order = Z_TILE + 1 -- 273
-		created:addTo(tile.node) -- 274
-		tile.numberLabel = created -- 275
-		tile.numberSize = size -- 276
-	end -- 276
-	tile.numberLabel.text = "" .. tostring(tile.value) -- 278
-	tile.numberLabel.color = Color(67, 91, 66, 255) -- 279
-	tile.numberLabel.position = Vec2(0, -self.cellSize * 0.29) -- 280
-end -- 261
-function BoardView.prototype.refreshName(self, tile, def) -- 284
-	if self.cellSize < NAME_MIN_CELL then -- 284
-		if tile.nameLabel then -- 284
-			tile.nameLabel:removeFromParent() -- 287
-			tile.nameLabel = nil -- 288
-			tile.nameSize = 0 -- 289
-		end -- 289
-		return -- 291
-	end -- 291
-	local size = nameFontSize(self.cellSize) -- 293
-	if tile.nameLabel and tile.nameSize ~= size then -- 293
-		tile.nameLabel:removeFromParent() -- 295
-		tile.nameLabel = nil -- 296
-	end -- 296
-	if not tile.nameLabel then -- 296
-		local created = Label(FONT_NAME, size) -- 299
-		if not created then -- 299
-			return -- 301
-		end -- 301
-		local ____temp_1 = 1 / 3 -- 303
-		created.scaleY = ____temp_1 -- 303
-		created.scaleX = ____temp_1 -- 303
-		created.order = Z_TILE + 1 -- 304
-		created:addTo(tile.node) -- 305
-		tile.nameLabel = created -- 306
-		tile.nameSize = size -- 307
-	end -- 307
-	tile.nameLabel.text = def.name -- 309
-	tile.nameLabel.color = def.text -- 310
-	tile.nameLabel.position = Vec2(0, -self.cellSize * 0.38) -- 311
-end -- 284
-function BoardView.prototype.findTile(self, row, col) -- 315
-	do -- 315
-		local i = 0 -- 316
-		while i < #self.tiles do -- 316
-			local tile = self.tiles[i + 1] -- 317
-			if not tile.dying and tile.row == row and tile.col == col then -- 317
-				return tile -- 319
-			end -- 319
-			i = i + 1 -- 316
-		end -- 316
-	end -- 316
-	return nil -- 322
-end -- 315
-function BoardView.prototype.clearTiles(self) -- 326
-	do -- 326
-		local i = 0 -- 327
-		while i < #self.tiles do -- 327
-			self.tiles[i + 1].node:removeFromParent() -- 328
-			i = i + 1 -- 327
-		end -- 327
-	end -- 327
-	self.tiles = {} -- 330
-end -- 326
-function BoardView.prototype.buildFromBoard(self, board) -- 334
-	self:clearTiles() -- 335
-	do -- 335
-		local row = 0 -- 336
-		while row < self.rows do -- 336
-			do -- 336
-				local col = 0 -- 337
-				while col < self.cols do -- 337
-					local value = board:get(row, col) -- 338
-					if value > 0 then -- 338
-						local ____self_tiles_2 = self.tiles -- 338
-						____self_tiles_2[#____self_tiles_2 + 1] = self:createTile(row, col, value) -- 340
-					end -- 340
-					col = col + 1 -- 337
-				end -- 337
-			end -- 337
-			row = row + 1 -- 336
-		end -- 336
-	end -- 336
+function BoardView.prototype.boardBottomY(self) -- 221
+	return self.root.position.y - self.boardSize / 2 -- 222
+end -- 221
+function BoardView.prototype.redrawPanel(self) -- 226
+	self.panelCanvas:clear() -- 227
+	local size = self.boardSize -- 228
+	roundedRect( -- 229
+		self.panelCanvas, -- 229
+		size / 2, -- 229
+		size / 2 - 3, -- 229
+		size + 8, -- 229
+		size + 8, -- 229
+		17, -- 229
+		Color(183, 202, 173, 110) -- 229
+	) -- 229
+	roundedRect( -- 230
+		self.panelCanvas, -- 230
+		size / 2, -- 230
+		size / 2, -- 230
+		size + 8, -- 230
+		size + 8, -- 230
+		17, -- 230
+		COLOR_PANEL -- 230
+	) -- 230
+	local half = self.cellSize / 2 - CELL_GAP -- 231
+	do -- 231
+		local row = 0 -- 232
+		while row < self.rows do -- 232
+			do -- 232
+				local col = 0 -- 233
+				while col < self.cols do -- 233
+					local p = self:cellCenter(row, col) -- 234
+					roundedRect( -- 235
+						self.panelCanvas, -- 235
+						p.x, -- 235
+						p.y, -- 235
+						half * 2, -- 235
+						half * 2, -- 235
+						10, -- 235
+						COLOR_SLOT -- 235
+					) -- 235
+					col = col + 1 -- 233
+				end -- 233
+			end -- 233
+			row = row + 1 -- 232
+		end -- 232
+	end -- 232
+end -- 226
+function BoardView.prototype.createTile(self, row, col, value) -- 240
+	local node = Node() -- 241
+	node.order = Z_TILE -- 242
+	node.position = self:cellCenter(row, col) -- 243
+	node:addTo(self.tileLayer) -- 244
+	local canvas = DrawNode() -- 246
+	canvas.order = Z_TILE -- 247
+	canvas:addTo(node) -- 248
+	local tile = __TS__New( -- 250
+		____exports.TileView, -- 250
+		node, -- 250
+		canvas, -- 250
+		value, -- 250
+		row, -- 250
+		col -- 250
+	) -- 250
+	self:refreshTile(tile) -- 251
+	return tile -- 252
+end -- 240
+function BoardView.prototype.refreshTile(self, tile) -- 256
+	local tier = tierOfValue(tile.value) -- 257
+	if tier < 0 then -- 257
+		tier = 10 -- 259
+	end -- 259
+	local def = fruitOfTier(tier) -- 261
+	tile.canvas.position = Vec2(0, self.cellSize * 0.1) -- 262
+	drawFruit(tile.canvas, tier, self.cellSize * 0.29) -- 263
+	self:refreshNumber(tile, def) -- 264
+end -- 256
+function BoardView.prototype.refreshNumber(self, tile, def) -- 269
+	local size = numberFontSize(self.cellSize) -- 270
+	if tile.numberLabel and tile.numberSize ~= size then -- 270
+		tile.numberLabel:removeFromParent() -- 272
+		tile.numberLabel = nil -- 273
+	end -- 273
+	if not tile.numberLabel then -- 273
+		local created = Label(FONT_NAME, size * 3, false) -- 276
+		if not created then -- 276
+			return -- 278
+		end -- 278
+		local ____temp_0 = 1 / 3 -- 280
+		created.scaleY = ____temp_0 -- 280
+		created.scaleX = ____temp_0 -- 280
+		created.order = Z_TILE + 1 -- 281
+		created:addTo(tile.node) -- 282
+		tile.numberLabel = created -- 283
+		tile.numberSize = size -- 284
+	end -- 284
+	tile.numberLabel.text = "" .. tostring(tile.value) -- 286
+	tile.numberLabel.color = Color(67, 91, 66, 255) -- 287
+	tile.numberLabel.position = Vec2(0, -self.cellSize * 0.29) -- 288
+end -- 269
+function BoardView.prototype.refreshName(self, tile, def) -- 292
+	if self.cellSize < NAME_MIN_CELL then -- 292
+		if tile.nameLabel then -- 292
+			tile.nameLabel:removeFromParent() -- 295
+			tile.nameLabel = nil -- 296
+			tile.nameSize = 0 -- 297
+		end -- 297
+		return -- 299
+	end -- 299
+	local size = nameFontSize(self.cellSize) -- 301
+	if tile.nameLabel and tile.nameSize ~= size then -- 301
+		tile.nameLabel:removeFromParent() -- 303
+		tile.nameLabel = nil -- 304
+	end -- 304
+	if not tile.nameLabel then -- 304
+		local created = Label(FONT_NAME, size) -- 307
+		if not created then -- 307
+			return -- 309
+		end -- 309
+		local ____temp_1 = 1 / 3 -- 311
+		created.scaleY = ____temp_1 -- 311
+		created.scaleX = ____temp_1 -- 311
+		created.order = Z_TILE + 1 -- 312
+		created:addTo(tile.node) -- 313
+		tile.nameLabel = created -- 314
+		tile.nameSize = size -- 315
+	end -- 315
+	tile.nameLabel.text = def.name -- 317
+	tile.nameLabel.color = def.text -- 318
+	tile.nameLabel.position = Vec2(0, -self.cellSize * 0.38) -- 319
+end -- 292
+function BoardView.prototype.findTile(self, row, col) -- 323
+	do -- 323
+		local i = 0 -- 324
+		while i < #self.tiles do -- 324
+			local tile = self.tiles[i + 1] -- 325
+			if not tile.dying and tile.row == row and tile.col == col then -- 325
+				return tile -- 327
+			end -- 327
+			i = i + 1 -- 324
+		end -- 324
+	end -- 324
+	return nil -- 330
+end -- 323
+function BoardView.prototype.clearTiles(self) -- 334
+	do -- 334
+		local i = 0 -- 335
+		while i < #self.tiles do -- 335
+			self.tiles[i + 1].node:removeFromParent() -- 336
+			i = i + 1 -- 335
+		end -- 335
+	end -- 335
+	self.tiles = {} -- 338
 end -- 334
-function BoardView.prototype.playMove(self, result) -- 347
-	do -- 347
-		local i = 0 -- 348
-		while i < #result.moves do -- 348
-			do -- 348
-				local move = result.moves[i + 1] -- 349
-				local tile = self:findTile(move.fromRow, move.fromCol) -- 350
-				if not tile then -- 350
-					goto __continue59 -- 352
-				end -- 352
-				local target = self:cellCenter(move.toRow, move.toCol) -- 354
-				tile.node:runAction(Move(____exports.MOVE_DURATION, tile.node.position, target, Ease.OutQuad)) -- 355
-				if move.merged then -- 355
-					tile.dying = true -- 357
-				else -- 357
-					tile.row = move.toRow -- 359
-					tile.col = move.toCol -- 360
+function BoardView.prototype.buildFromBoard(self, board) -- 342
+	self:clearTiles() -- 343
+	do -- 343
+		local row = 0 -- 344
+		while row < self.rows do -- 344
+			do -- 344
+				local col = 0 -- 345
+				while col < self.cols do -- 345
+					local value = board:get(row, col) -- 346
+					if value > 0 then -- 346
+						local ____self_tiles_2 = self.tiles -- 346
+						____self_tiles_2[#____self_tiles_2 + 1] = self:createTile(row, col, value) -- 348
+					end -- 348
+					col = col + 1 -- 345
+				end -- 345
+			end -- 345
+			row = row + 1 -- 344
+		end -- 344
+	end -- 344
+end -- 342
+function BoardView.prototype.playMove(self, result) -- 355
+	do -- 355
+		local i = 0 -- 356
+		while i < #result.moves do -- 356
+			do -- 356
+				local move = result.moves[i + 1] -- 357
+				local tile = self:findTile(move.fromRow, move.fromCol) -- 358
+				if not tile then -- 358
+					goto __continue59 -- 360
 				end -- 360
-			end -- 360
-			::__continue59:: -- 360
-			i = i + 1 -- 348
-		end -- 348
-	end -- 348
-	self.animating = true -- 363
-	self.animTime = ____exports.MOVE_DURATION -- 364
-end -- 347
-function BoardView.prototype.finishMove(self, board, result) -- 368
-	do -- 368
-		local i = #self.tiles - 1 -- 369
-		while i >= 0 do -- 369
-			if self.tiles[i + 1].dying then -- 369
-				self.tiles[i + 1].node:removeFromParent() -- 371
-				__TS__ArraySplice(self.tiles, i, 1) -- 372
-			end -- 372
-			i = i - 1 -- 369
-		end -- 369
-	end -- 369
-	do -- 369
-		local i = 0 -- 375
-		while i < #result.mergedCells do -- 375
-			local pos = result.mergedCells[i + 1] -- 376
-			local tile = self:createTile( -- 377
-				pos.row, -- 377
-				pos.col, -- 377
-				board:get(pos.row, pos.col) -- 377
-			) -- 377
-			local ____self_tiles_3 = self.tiles -- 377
-			____self_tiles_3[#____self_tiles_3 + 1] = tile -- 378
-			tile.node:runAction(Sequence( -- 379
-				Scale(0.08, 1, 1.18, Ease.OutQuad), -- 380
-				Scale(0.09, 1.18, 1, Ease.InQuad) -- 381
-			)) -- 381
-			self.effects:burst( -- 383
-				self:cellCenter(pos.row, pos.col), -- 383
-				COLOR_ACCENT, -- 383
-				8 -- 383
-			) -- 383
-			i = i + 1 -- 375
-		end -- 375
-	end -- 375
-	if result.spawnedRow >= 0 then -- 375
-		local spawned = self:createTile( -- 386
-			result.spawnedRow, -- 386
-			result.spawnedCol, -- 386
-			board:get(result.spawnedRow, result.spawnedCol) -- 386
-		) -- 386
-		local ____self_tiles_4 = self.tiles -- 386
-		____self_tiles_4[#____self_tiles_4 + 1] = spawned -- 387
-		spawned.node.scaleX = 0 -- 388
-		spawned.node.scaleY = 0 -- 389
-		spawned.node:runAction(Scale(0.16, 0, 1, Ease.OutBack)) -- 390
-	end -- 390
-	self.animating = false -- 392
-	self.animTime = 0 -- 393
-end -- 368
-function BoardView.prototype.updateAnimation(self, dt) -- 397
-	if not self.animating then -- 397
-		return false -- 399
-	end -- 399
-	self.animTime = self.animTime - dt -- 401
-	if self.animTime <= 0 then -- 401
-		return true -- 403
-	end -- 403
-	return false -- 405
-end -- 397
-return ____exports -- 397
+				local target = self:cellCenter(move.toRow, move.toCol) -- 362
+				tile.node:runAction(Move(____exports.MOVE_DURATION, tile.node.position, target, Ease.OutQuad)) -- 363
+				if move.merged then -- 363
+					tile.dying = true -- 365
+				else -- 365
+					tile.row = move.toRow -- 367
+					tile.col = move.toCol -- 368
+				end -- 368
+			end -- 368
+			::__continue59:: -- 368
+			i = i + 1 -- 356
+		end -- 356
+	end -- 356
+	self.animating = true -- 371
+	self.animTime = ____exports.MOVE_DURATION -- 372
+end -- 355
+function BoardView.prototype.finishMove(self, board, result) -- 376
+	do -- 376
+		local i = #self.tiles - 1 -- 377
+		while i >= 0 do -- 377
+			if self.tiles[i + 1].dying then -- 377
+				self.tiles[i + 1].node:removeFromParent() -- 379
+				__TS__ArraySplice(self.tiles, i, 1) -- 380
+			end -- 380
+			i = i - 1 -- 377
+		end -- 377
+	end -- 377
+	do -- 377
+		local i = 0 -- 383
+		while i < #result.mergedCells do -- 383
+			local pos = result.mergedCells[i + 1] -- 384
+			local tile = self:createTile( -- 385
+				pos.row, -- 385
+				pos.col, -- 385
+				board:get(pos.row, pos.col) -- 385
+			) -- 385
+			local ____self_tiles_3 = self.tiles -- 385
+			____self_tiles_3[#____self_tiles_3 + 1] = tile -- 386
+			tile.node:runAction(Sequence( -- 387
+				Scale(0.08, 1, 1.18, Ease.OutQuad), -- 388
+				Scale(0.09, 1.18, 1, Ease.InQuad) -- 389
+			)) -- 389
+			self.effects:burst( -- 391
+				self:cellCenter(pos.row, pos.col), -- 391
+				COLOR_ACCENT, -- 391
+				8 -- 391
+			) -- 391
+			i = i + 1 -- 383
+		end -- 383
+	end -- 383
+	if result.spawnedRow >= 0 then -- 383
+		local spawned = self:createTile( -- 394
+			result.spawnedRow, -- 394
+			result.spawnedCol, -- 394
+			board:get(result.spawnedRow, result.spawnedCol) -- 394
+		) -- 394
+		local ____self_tiles_4 = self.tiles -- 394
+		____self_tiles_4[#____self_tiles_4 + 1] = spawned -- 395
+		spawned.node.scaleX = 0 -- 396
+		spawned.node.scaleY = 0 -- 397
+		spawned.node:runAction(Scale(0.16, 0, 1, Ease.OutBack)) -- 398
+	end -- 398
+	self.animating = false -- 400
+	self.animTime = 0 -- 401
+end -- 376
+function BoardView.prototype.updateAnimation(self, dt) -- 405
+	if not self.animating then -- 405
+		return false -- 407
+	end -- 407
+	self.animTime = self.animTime - dt -- 409
+	if self.animTime <= 0 then -- 409
+		return true -- 411
+	end -- 411
+	return false -- 413
+end -- 405
+return ____exports -- 405
