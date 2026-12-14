@@ -7,7 +7,7 @@
 | `Art/Scans/Cliff-A.glb` | [Coastal Cliff 01](https://polyhaven.com/a/coastal_cliff_01) · Rob Tuytel、Rico Cilliers | 2K PBR，64,652 个三角面 |
 | `Art/Scans/Cliff-B.glb` | [Coastal Cliff 02](https://polyhaven.com/a/coastal_cliff_02) · Rob Tuytel | 2K PBR，75,460 个三角面 |
 | `Art/Scans/Ridge.glb` | [Mountainside](https://polyhaven.com/a/mountainside) · Dario Barresi、Rico Cilliers | 1K PBR，26,090 个三角面 |
-| `Art/Scans/Jersey.glb` | [Concrete Road Barrier](https://polyhaven.com/a/concrete_road_barrier) · Amal Kumar | 1K PBR，8,528 个三角面 |
+| `.production/Ember Run/Scans/Jersey.glb` | [Concrete Road Barrier](https://polyhaven.com/a/concrete_road_barrier) · Amal Kumar | 1K PBR，8,528 个三角面 |
 | `Art/Scans/Utility.glb` | [Utility Box 01](https://polyhaven.com/a/utility_box_01) · James Ray Cock | 1K PBR，4,404 个三角面 |
 | `Art/Scans/StormLight.hdr` | [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky) · Sergej Majboroda、Jarod Guest | 2048 × 1024 RGBE，补偿 Dora 环境加载器的颜色传递函数 |
 | `.production/Ember Run/Materials/Pier-*` | [Concrete](https://polyhaven.com/a/concrete) · Rob Tuytel | 1536 × 1536，原材质覆盖 4 × 4 米 |

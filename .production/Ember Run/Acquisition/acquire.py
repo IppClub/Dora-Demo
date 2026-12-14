@@ -20,7 +20,7 @@ from prepare_light import prepare as prepare_light
 from prepare_materials import prepare as prepare_materials
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from production_paths import ART_DIR, MATERIALS_DIR
+from production_paths import ART_DIR, MATERIALS_DIR, PRODUCTION_DIR
 
 
 USER_AGENT = "DoraSSR Ember Run CC0 asset acquisition"
@@ -90,9 +90,11 @@ def repair_tangents(path):
     path.write_bytes(glb)
 
 
-def acquire(cache, output, materials_output, tool):
+def acquire(cache, output, materials_output, tool, alternate_scans=None):
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
+    if alternate_scans is not None:
+        alternate_scans.mkdir(parents=True, exist_ok=True)
     files = []
     for name, _, resolution, _, _, _ in SCANS:
         gltf = record(name, cache)["gltf"][resolution]["gltf"]
@@ -119,7 +121,8 @@ def acquire(cache, output, materials_output, tool):
                     args.extend(("--lock-border", "true"))
                 subprocess.run(args, check=True)
                 source = simplified
-            target = output / f"{alias}.glb"
+            directory = alternate_scans if alias == "Jersey" and alternate_scans is not None else output
+            target = directory / f"{alias}.glb"
             subprocess.run([tool, "tangents", str(source), str(target)], check=True)
             repair_tangents(target)
     prepare_materials(cache / "maps", materials_output)
@@ -136,4 +139,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     output = args.output or ART_DIR / "Scans"
     materials_output = args.materials_output or (args.output / "Materials" if args.output else MATERIALS_DIR)
-    acquire(args.cache, output, materials_output, args.gltf_transform)
+    alternate_scans = PRODUCTION_DIR / "Scans" if args.output is None else None
+    acquire(args.cache, output, materials_output, args.gltf_transform, alternate_scans=alternate_scans)

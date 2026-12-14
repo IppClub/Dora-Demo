@@ -3,7 +3,7 @@
 import math
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import numpy as np
-from facility import ART, OUT, Mesh, mat, materials, road
+from facility import ART, OUT, PRODUCTION_FACILITY, Mesh, mat, materials, road
 
 FONT = ART/"BarlowCondensed-SemiBoldItalic.ttf"
 
@@ -254,7 +254,7 @@ def overflow(mats):
     texture[:,:,1]=np.uint8(154+52*foam)
     texture[:,:,2]=np.uint8(159+49*foam)
     texture[:,:,3]=np.uint8(188*foam*spread*feather*down)
-    path=OUT/"Overflow.png"
+    path=PRODUCTION_FACILITY / "Overflow.png"
     Image.fromarray(texture).save(path)
     m=Mesh()
     m.face("fall",[(-.50,-.5,0),(.50,-.5,0),(.46,.5,0),(-.46,.5,0)],

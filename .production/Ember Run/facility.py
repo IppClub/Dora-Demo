@@ -12,8 +12,9 @@ from collections import defaultdict
 from PIL import Image
 import numpy as np
 
-from production_paths import ART_DIR as ART, MATERIALS_DIR
+from production_paths import ART_DIR as ART, MATERIALS_DIR, PRODUCTION_DIR
 OUT = ART / "Facility"
+PRODUCTION_FACILITY = PRODUCTION_DIR / "Facility"
 OUT.mkdir(exist_ok=True)
 
 # Keep this analytic centreline in sync with Route.lua.
@@ -104,13 +105,13 @@ class Mesh:
         for key, vertices in section.parts.items():
             self.parts[(index,key)].extend(vertices)
 
-    def write(self, name, materials, image=None, indexed=False):
+    def write(self, name, materials, image=None, indexed=False, directory=OUT):
         blob = bytearray()
         views,accessors,prims,mats,images,textures = [],[],[],[],[],[]
         known = {}
         def texture(path):
             if path not in known:
-                uri = os.path.relpath(path,OUT)
+                uri = os.path.relpath(path,directory)
                 if image is not None:
                     data = path.read_bytes()
                     views.append({"buffer":0,"byteOffset":len(blob),"byteLength":len(data)})
@@ -201,7 +202,7 @@ class Mesh:
             doc["extensionsUsed"] = sorted(required)
         js = json.dumps(doc,separators=(",",":")).encode()
         js += b" " * (-len(js)%4)
-        out = OUT/(name+".glb")
+        out = directory / (name+".glb")
         out.write_bytes(struct.pack("<4sIIII",b"glTF",2,28+len(js)+len(blob),len(js),0x4e4f534a)
                         +js+struct.pack("<II",len(blob),0x004e4942)+blob)
 
@@ -238,15 +239,16 @@ def materials(rebuild_maps=True):
     texture_dir.mkdir(exist_ok=True)
 
     def game_map(name):
+        directory = PRODUCTION_FACILITY if name == "Runway-ORM" else texture_dir
         if not rebuild_maps:
-            derivative = path_for(texture_dir,name)
+            derivative = path_for(directory,name)
             if derivative is None:
-                raise FileNotFoundError(texture_dir / name)
+                raise FileNotFoundError(directory / name)
             return derivative
         source = path_for(scans,name)
         if source is None:
             raise FileNotFoundError(scans / name)
-        derivative = texture_dir / source.name
+        derivative = directory / source.name
         with Image.open(source) as image:
             image.thumbnail((1024,1024),Image.Resampling.LANCZOS)
             if name == "Runway-ORM":
@@ -422,14 +424,16 @@ def optical_assets():
         pixels = np.empty((256,256,4),dtype=np.uint8)
         pixels[:,:,:3] = rgb
         pixels[:,:,3] = np.uint8(np.clip(opacity,0,1)*255)
-        path = OUT/(name+".png")
+        path = PRODUCTION_FACILITY / (name+".png")
         Image.fromarray(pixels).save(path)
         mesh=Mesh()
         if name=="Shadow":
             mesh.face(name,[(-.5,0,.5),(.5,0,.5),(.5,0,-.5),(-.5,0,-.5)],[(0,1),(1,1),(1,0),(0,0)])
         else:
             mesh.face(name,[(-.5,-.5,0),(.5,-.5,0),(.5,.5,0),(-.5,.5,0)],[(0,1),(1,1),(1,0),(0,0)])
-        mesh.write(name,{name:mat(name,(1,1,1),0,1,{"baseColorTexture":path},unlit=True,blend=True)},image=True)
+        destination = PRODUCTION_FACILITY if name == "GoldGlare" else OUT
+        mesh.write(name,{name:mat(name,(1,1,1),0,1,{"baseColorTexture":path},unlit=True,blend=True)},
+                   image=True,directory=destination)
 
 
 def guide(start,end):
@@ -800,7 +804,7 @@ def geology(mats):
 
 
 def sky():
-    path = OUT/"CloudDeck.jpg"
+    path = PRODUCTION_FACILITY / "CloudDeck.jpg"
     m=Mesh()
     n,maps = 72,20
     def sample(i,j):
@@ -860,7 +864,7 @@ def details(mats):
     rgb[:,:,1]=np.uint8(147+98*heat)
     rgb[:,:,2]=255
     rgb[:,:,3]=np.uint8(np.minimum(1,opacity)*241)
-    trail=OUT/"IonTrail.png"
+    trail=PRODUCTION_FACILITY / "IonTrail.png"
     Image.fromarray(rgb).save(trail)
     m=Mesh()
     for offset in (-1.42,1.42):
