@@ -15,20 +15,6 @@ local gutter=0xff070d16
 local P={}
 P.__index=P
 
-function P.assets(id)
-    local paths,seen={},{}
-    local function add(path)
-        if not seen[path] then
-            seen[path]=true
-            paths[#paths+1]=path
-        end
-    end
-    for _,line in ipairs(stories[id]) do
-        for i=3,#line do Cel.collectAssets(line[i][1],add) end
-    end
-    return paths
-end
-
 local function smooth(x)
     x=min(1,max(0,x))
     return x*x*(3-2*x)

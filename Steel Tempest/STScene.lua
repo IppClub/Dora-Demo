@@ -221,13 +221,6 @@ end
 
 local enemies={charger="Charger",gunner="Gunner",shield="Shield"}
 local bosses={[2]="Breaker",[4]="Iris",[5]="Titan",[7]="Beacon"}
-function Scene.collectCombatModels(mission,add)
-    for _,name in pairs(enemies) do add(name) end
-    add("Raid")
-    if not mission then add("Titan")
-    elseif bosses[mission.id] then add(bosses[mission.id]) end
-    Stage.collectModels(mission,add)
-end
 local function enemyModel(e)
     local name=e.boss and (bosses[e.chapter] or "Titan") or enemies[e.role] or "Raid"
     local m=model(name)

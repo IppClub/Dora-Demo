@@ -2,7 +2,6 @@
 -- chapter artwork and newly selected chassis are loaded on demand.
 local D=require("Dora")
 local K=require("STKit")
-local WebAssets=require("STWebAssets")
 local splash=D.Node()
 D.Director.ui:addChild(splash)
 local view=D.App.bufferSize
@@ -28,19 +27,6 @@ D.thread(function()
     local assets={"Models/Strider.glb","Models/Deck.glb","Models/Dusk.glb",K.art("Squad"),
         "Models/Pulse.glb","Models/Arc.glb","Models/Claw.glb","Models/Lighting.png"}
     if D.App.platform=="Web" then
-        local profile=require("STCampaign").decode(require("STSave").read())
-        local model=WebAssets.model(require("STPilots")[profile.slot].model)
-        local retry=false
-        K.key(splash,0,0,1280,720,function() retry=true end)
-        while not WebAssets.fetch(model) do
-            K.set(status,"机甲加载失败    ENTER 重试")
-            retry=false
-            D.wait(function()
-                return retry or D.Keyboard:isKeyDown("Return") or D.Controller:isButtonDown(0,"a")
-            end)
-            progress(0)
-        end
-        if profile.slot~=1 then assets[#assets+1]=model end
         D.Cache:loadAsync(assets,progress)
     else
         -- Native simulator builds may not deliver every callback for a

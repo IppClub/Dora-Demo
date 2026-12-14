@@ -18,19 +18,6 @@ local locations={
     {prop="Reactor",fog=0x174b56, density=.022, sky=0x8cffd3, sun=0x8fffea, lux=4.5, key=0x88cbff, lamps=0x1bffd8, floor=0x87dcca, dust=0x45fff5},
     {prop="Orrery",fog=0xc6a093, density=.015, sky=0xffecbb, sun=0xffd084, lux=7.2, key=0xfff6e8, lamps=0xffde73, floor=0xffefcc, dust=0xffeca1},
 }
-local function atNight(id)
-    return id==2 or id==3 or id==5 or id==6
-end
-function Stage.collectModels(mission,add)
-    if not mission then return end
-    if atNight(mission.id) then add("Midnight") end
-    local map=Terrain.get(mission)
-    if map.rects then add("Horizon");add(map.model) end
-    local location=locations[mission.id]
-    if location.prop then add(location.prop) end
-    if mission.kind=="relay" then add("Station")
-    elseif mission.kind=="defend" then add("Haven") end
-end
 local function tint(color,opacity)
     return C(RGB(color),math.floor(opacity))
 end
@@ -62,7 +49,7 @@ function Stage:load(scene,mission)
     world:setFog(RGB(location.fog),location.density,14,.018,0,RGB(id==0 and 0xff975e or location.sun),.8,.88)
     local energy=(id==2 or id==5) and .64 or 1
     world:setEnvironmentIntensity(.72*energy,1.42*energy,1.11*energy)
-    local night=atNight(id)
+    local night=id==2 or id==3 or id==5 or id==6
     scene.sky.visible=not night
     local sky=night and self:add(self.model("Midnight")) or scene.sky
     self.sky=sky
