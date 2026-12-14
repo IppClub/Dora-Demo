@@ -3,7 +3,7 @@ local sin, cos, exp, sqrt = math.sin, math.cos, math.exp, math.sqrt
 
 local Route = {length=1920, tunnelIn=610, tunnelOut=1180}
 
--- Keep this analytic centreline in sync with Production/facility.py.
+-- Keep this analytic centreline in sync with the Ember Run facility generator.
 local function centre(s)
 	return 70*(1-cos(s/215)) + 30*sin(s/121), 1.8*sin(s/123) + 9/(1+exp(-(s-1180)/58))
 end

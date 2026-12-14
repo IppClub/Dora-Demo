@@ -6,7 +6,6 @@ baked terrain lighting and aerial perspective without adding live lights.
 from collections import defaultdict
 import json
 import math
-from pathlib import Path
 import struct
 
 import numpy as np
@@ -15,7 +14,9 @@ from facility import road
 from terrain_contacts import TerrainContacts
 
 
-OUT = Path(__file__).resolve().parents[1] / "Art" / "Facility" / "Skyline.glb"
+from production_paths import ART_DIR
+
+OUT = ART_DIR / "Facility" / "Skyline.glb"
 SUN = np.array((.39, .81, .43))
 NEAR_PEAKS = {
     -1: [(-290,83,176),(78,53,120),(338,96,128),(601,135,148),(876,93,173),

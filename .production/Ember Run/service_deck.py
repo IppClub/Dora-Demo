@@ -7,7 +7,6 @@ here. Concrete and tread maps are the project's shared Poly Haven PBR sources.
 import argparse
 import math
 import random
-from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -15,7 +14,8 @@ from PIL import Image, ImageDraw, ImageFont
 import facility
 from facility import Mesh, mat, road
 
-ART = Path(__file__).resolve().parents[1] / "Art"
+from production_paths import ART_DIR as ART, MATERIALS_DIR
+
 OUT = ART / "ServiceDeck"
 FONT = ART / "BarlowCondensed-SemiBoldItalic.ttf"
 STATION = 884
@@ -48,7 +48,7 @@ def texture_set(name):
 
 def paint_atlas():
     rng = np.random.default_rng(47)
-    source = Image.open(ART / "Scans" / "Materials" / "Pier-Base.jpg").convert("L")
+    source = Image.open(MATERIALS_DIR / "Pier-Base.jpg").convert("L")
     cast = np.asarray(source.resize((512, 512), Image.Resampling.LANCZOS), dtype=np.float32)
     broad = np.asarray(Image.fromarray(rng.integers(0, 255, (16, 16), dtype=np.uint8))
                        .resize((512, 512), Image.Resampling.BICUBIC), dtype=np.float32)

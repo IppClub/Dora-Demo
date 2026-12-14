@@ -1,6 +1,7 @@
 """Build the original Kestrel K-17 vehicle with Blender 3.6.
 
-Blender -b --factory-startup --python Production/vehicle.py
+From the repository root, run:
+    blender -b --factory-startup --python ".production/Ember Run/vehicle.py"
 Append `-- --preview /absolute/path.png` for a studio shot after GLB export.
 Geometry uses Dora coordinates, with +Y up and +Z toward the exhaust.
 """
@@ -13,8 +14,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[1]
-ART = ROOT / "Art"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from production_paths import ART_DIR as ART
 TAU = 2 * math.pi
 RNG = np.random.default_rng(217)
 

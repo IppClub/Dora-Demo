@@ -1,6 +1,7 @@
 """Model the K-17 rescue interceptor in Blender 3.6.
 
-Blender -b --factory-startup --python Production/vehicle_detail.py
+From the repository root, run:
+    blender -b --factory-startup --python ".production/Ember Run/vehicle_detail.py"
 Append `-- --preview /absolute/path.png` for the lighting inspection.
 """
 import json

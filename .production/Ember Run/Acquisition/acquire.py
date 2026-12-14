@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 from urllib.request import Request, urlopen
 
@@ -17,6 +18,9 @@ import numpy as np
 
 from prepare_light import prepare as prepare_light
 from prepare_materials import prepare as prepare_materials
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from production_paths import ART_DIR, MATERIALS_DIR
 
 
 USER_AGENT = "DoraSSR Ember Run CC0 asset acquisition"
@@ -86,7 +90,7 @@ def repair_tangents(path):
     path.write_bytes(glb)
 
 
-def acquire(cache, output, tool):
+def acquire(cache, output, materials_output, tool):
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     files = []
@@ -118,7 +122,7 @@ def acquire(cache, output, tool):
             target = output / f"{alias}.glb"
             subprocess.run([tool, "tangents", str(source), str(target)], check=True)
             repair_tangents(target)
-    prepare_materials(cache / "maps", output / "Materials")
+    prepare_materials(cache / "maps", materials_output)
     prepare_light(source_sky, output / "StormLight.hdr")
 
 
@@ -126,6 +130,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="Download cache directory.")
     parser.add_argument("--gltf-transform", default="gltf-transform")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "Art/Scans")
+    parser.add_argument("--output", type=Path, help=f"Scan GLB and HDR output directory. Defaults to {ART_DIR / 'Scans'}.")
+    parser.add_argument("--materials-output", type=Path,
+                        help="Prepared map output directory. Defaults to the production Materials directory, or Materials within a custom --output.")
     args = parser.parse_args()
-    acquire(args.cache, args.output, args.gltf_transform)
+    output = args.output or ART_DIR / "Scans"
+    materials_output = args.materials_output or (args.output / "Materials" if args.output else MATERIALS_DIR)
+    acquire(args.cache, output, materials_output, args.gltf_transform)

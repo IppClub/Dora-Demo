@@ -5,7 +5,6 @@ lookup, and both builds derive scan placement from the runtime world.
 """
 import json
 import math
-from pathlib import Path
 import re
 import struct
 
@@ -14,7 +13,7 @@ import numpy as np
 from facility import road
 
 
-ROOT = Path(__file__).resolve().parents[1]
+from production_paths import GAME_DIR as ROOT
 KEY = np.array((-.643, .472, .604))
 SHEAR = KEY[[0, 2]] / KEY[1]
 CELL = 2.5

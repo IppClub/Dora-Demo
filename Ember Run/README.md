@@ -41,10 +41,5 @@ Dora cli run -p "/path/to/Ember Run"
 ## 素材与重建
 
 - [第三方素材清单](ThirdPartyAssets.md) 包含 Poly Haven CC0 扫描模型、材质和 HDRI 的来源。
-- `Production/mirror_scans.py` 使用 glTF Transform 生成镜像通道使用的轻量岩壁模型。
-- `Production/relief.py` 生成泄压轮外环、闸门、滑轨和联锁信号。`Production/relief_water.py` 生成水帘模型和流动贴图。`ReliefStation.lua` 根据玩家的核心回收和航程推进演出。
-- `Production/facility.py --finish-gate` 单独重建终点拱门和混凝土贴图。门后玄武岩台地沿用 `Production/skyline.py` 生成的远景网格。
-- `Production/facility.py --road-shadows` 将引水桥墩、终点拱门和外侧岩壁的投影烘进路面底色。`Production/terrain_contacts.py` 按相同主光方向烘焙近坡接触阴影。
-- `Production/vehicle_detail.py` 使用 Blender 生成 Kestrel K-17 的曲面机体、底色、法线、金属度与粗糙度贴图。`Production/facility.py`、`Production/dispatch.py`、`Production/service_deck.py` 和 `Production/skyline.py` 编译赛道、发车区、检修大厅与远景。`Production/spray.py` 生成翼下喷溅模型。环境天幕由内置 ImageGen 制作，使用的提示见 [CloudDeck.prompt.txt](Production/CloudDeck.prompt.txt)。
-- `Production/soundscape.py` 使用 NumPy 和 SoundFile 生成 OGG 音乐与音效，环境混音包含两段 [CC0 实地录音](Production/AudioSources/CREDITS.md)。
+- 制作脚本、原始录音和重建用贴图位于 Dora-Demo 仓库的 [`.production/Ember Run`](../.production/Ember%20Run/README.md)。从仓库根目录执行制作脚本，生成的游戏资源写回 `Ember Run/Art` 和 `Ember Run/Audio`。需要重建素材时请检出完整的 Dora-Demo 仓库。
 - 游戏只加载随项目收录的素材。标题字体采用 Barlow Condensed，随附 [OFL 许可证](Art/OFL.txt)。项目代码沿用 Dora-Demo 的 [MIT 许可证](LICENSE.txt)。

@@ -2,12 +2,13 @@
 
 import json
 import math
-from pathlib import Path
 import random
 import struct
 import zlib
 
-OUT = Path(__file__).resolve().parents[1] / "Art" / "SlipSpray.glb"
+from production_paths import ART_DIR
+
+OUT = ART_DIR / "SlipSpray.glb"
 RNG = random.Random(461)
 
 

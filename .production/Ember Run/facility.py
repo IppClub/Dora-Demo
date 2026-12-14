@@ -1,19 +1,18 @@
 """Compile the curved floodway and its bespoke industrial structures to glTF.
 
-Run after acquiring Art/Scans. All positions are metres, Y up, centreline toward -Z.
+Run after preparing the source maps in Materials/. All positions are metres, Y up, centreline toward -Z.
 """
 import json
 import math
 import os
 import random
-from pathlib import Path
 import struct
 import sys
 from collections import defaultdict
 from PIL import Image
 import numpy as np
 
-ART = Path(__file__).resolve().parents[1] / "Art"
+from production_paths import ART_DIR as ART, MATERIALS_DIR
 OUT = ART / "Facility"
 OUT.mkdir(exist_ok=True)
 
@@ -234,7 +233,7 @@ def wet_asphalt_material(asphalt):
 
 
 def materials(rebuild_maps=True):
-    scans = ART/"Scans"/"Materials"
+    scans = MATERIALS_DIR
     texture_dir = OUT/"Maps"
     texture_dir.mkdir(exist_ok=True)
 

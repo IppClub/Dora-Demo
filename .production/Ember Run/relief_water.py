@@ -15,7 +15,9 @@ from PIL import Image
 from facility import Mesh, mat
 
 
-OUT = Path(__file__).resolve().parents[1] / "Art" / "Facility" / "ReliefWater"
+from production_paths import ART_DIR
+
+OUT = ART_DIR / "Facility" / "ReliefWater"
 WIDTH, BODY_HEIGHT, CREST_HEIGHT = 128, 256, 64
 BODY_TOP, CREST_TOP, ATLAS_HEIGHT = 16, 304, 384
 FRAMES = 12

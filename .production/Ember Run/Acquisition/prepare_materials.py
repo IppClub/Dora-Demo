@@ -1,7 +1,7 @@
 """Prepare project-ready PBR channels from Poly Haven 2K texture files.
 
 Input names match the acquisition manifest. Pillow and NumPy are build-time
-dependencies. Art/Scans/Materials already contains the prepared maps.
+dependencies. The production Materials/ directory contains the prepared maps.
 """
 import argparse
 from pathlib import Path
@@ -36,6 +36,6 @@ def prepare(source, output, materials=(("Pier", 1536), ("Runway", 1536), ("Steel
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Directory containing downloaded source maps.")
-    parser.add_argument("output", type=Path, nargs="?", default=Path(__file__).resolve().parents[2] / "Art/Scans/Materials")
+    parser.add_argument("output", type=Path, nargs="?", default=Path(__file__).resolve().parents[1] / "Materials")
     args = parser.parse_args()
     prepare(args.source, args.output)

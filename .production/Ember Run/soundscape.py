@@ -11,8 +11,9 @@ import math
 import numpy as np
 import soundfile as sf
 
-PRODUCTION = Path(__file__).resolve().parent
-OUT = PRODUCTION.parent / "Audio" / "Soundscape"
+from production_paths import GAME_DIR, PRODUCTION_DIR
+
+OUT = GAME_DIR / "Audio" / "Soundscape"
 SR = 48000
 BPM = 132
 BEAT = 60.0 / BPM
@@ -220,7 +221,7 @@ def score():
 
 
 def field_loop(name, start, duration, overlap, low, high):
-    recording, source_rate = sf.read(PRODUCTION / "AudioSources" / name, always_2d=True)
+    recording, source_rate = sf.read(PRODUCTION_DIR / "AudioSources" / name, always_2d=True)
     count = round(duration*SR)
     cross = round(overlap*SR)
     positions = start*source_rate + np.arange(count+cross)*source_rate/SR

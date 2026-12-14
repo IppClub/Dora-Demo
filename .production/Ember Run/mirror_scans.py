@@ -18,7 +18,9 @@ import subprocess
 import tempfile
 
 
-SCANS = Path(__file__).resolve().parents[1] / "Art" / "Scans"
+from production_paths import ART_DIR
+
+SCANS = ART_DIR / "Scans"
 NAMES = ("Cliff-A", "Cliff-B", "Ridge")
 
 

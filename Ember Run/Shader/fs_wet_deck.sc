@@ -15,7 +15,7 @@ uniform vec4 u_mirrorForward;
 uniform vec4 u_mirrorPlane;
 uniform vec4 u_mirrorTexel;
 
-// Same centreline, deck extent and fixture positions as Production/facility.py.
+// Same centreline, deck extent and fixture positions as the Ember Run facility generator.
 #define TRACK_START -120.0
 #define TRACK_END 2220.0
 #define TRACK_WIDTH 30.8
