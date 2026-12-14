@@ -1,0 +1,34 @@
+# The distant scenery is invisible from the launch bay. Fetch it from the
+# title screen, then wait for it before releasing the launch countdown.
+# Keep these paths in sync with World.lua's deferred assets.
+*
+!Art/Facility/FinishGate.glb
+!Art/Facility/Maps/FinishConcrete-Base.jpg
+!Art/Facility/Maps/FinishConcrete-Normal.png
+!Art/Facility/Maps/FinishConcrete-ORM.png
+!Art/Facility/Maps/Relief-Emissive.png
+!Art/Facility/PressureRing.glb
+!Art/Facility/ReliefCollar.glb
+!Art/Facility/ReliefShutter.glb
+!Art/Facility/ReliefSignal.glb
+!Art/Facility/ReliefWater.glb
+!Art/Facility/ReliefWater/Flow-00.dds
+!Art/Facility/ReliefWater/Flow-01.dds
+!Art/Facility/ReliefWater/Flow-02.dds
+!Art/Facility/ReliefWater/Flow-03.dds
+!Art/Facility/ReliefWater/Flow-04.dds
+!Art/Facility/ReliefWater/Flow-05.dds
+!Art/Facility/ReliefWater/Flow-06.dds
+!Art/Facility/ReliefWater/Flow-07.dds
+!Art/Facility/ReliefWater/Flow-08.dds
+!Art/Facility/ReliefWater/Flow-09.dds
+!Art/Facility/ReliefWater/Flow-10.dds
+!Art/Facility/ReliefWater/Flow-11.dds
+!Art/Facility/ReliefWorks.glb
+!Art/Facility/Rotor.glb
+!Art/Facility/TurbineYard.glb
+!Art/ServiceDeck/Enamel-Base.jpg
+!Art/ServiceDeck/Enamel-Normal.jpg
+!Art/ServiceDeck/Enamel-ORM.png
+!Art/ServiceDeck/ServiceDeck.glb
+!Art/ServiceDeck/Wayfinding.jpg

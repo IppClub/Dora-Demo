@@ -21,7 +21,7 @@ local hud = Hud.new(root)
 local camera = D.Camera3D()
 D.Director:pushCamera(camera)
 D.Director.clearColor = D.Color(0xff222e35)
-local world = World.new(view,camera)
+local world = World.new(view,camera,root)
 root:slot("Cleanup",world.clearFog)
 local cameraUpdate = Cinematics.new(camera)
 local post = require("Post").install(root,camera,{bloom=.34,vignette=.14,antialias=.42,renderWetDeck=world.renderWetDeck})
@@ -329,6 +329,8 @@ local function fly(dt)
 end
 
 reset("title")
+world.prepareDistant()
+local pendingLaunch
 local screenshot = 0
 local captureId = os.time()
 root:schedule(function(delta)
@@ -343,14 +345,39 @@ root:schedule(function(delta)
 	end
 	local atMenu = g.mode == "title" or g.mode == "finish" or g.mode == "wreck"
 	if atMenu and (down("Return") or down("Tab")) then
-		launch(down("Tab"))
+		local demo=down("Tab")
+		if world.distantState()=="ready" then
+			launch(demo)
+		else
+			pendingLaunch=demo
+			world.prepareDistant()
+		end
 	elseif down("R") and g.mode ~= "title" then
 		launch(g.demo)
 	elseif down("Escape") then
+		pendingLaunch=nil
 		if g.mode == "pause" then
 			g.mode = g.previousMode
 		elseif g.mode == "run" or g.mode == "launch" then
 			g.previousMode, g.mode = g.mode, "pause"
+		end
+	end
+	if g.mode=="title" then
+		local ready=world.distantState()
+		if pendingLaunch~=nil then
+			if ready=="ready" then
+				launch(pendingLaunch)
+				pendingLaunch=nil
+			elseif ready=="error" then
+				pendingLaunch=nil
+			end
+		end
+		if ready=="error" then
+			g.launchMessage="航段加载失败    Enter / Tab 重试"
+		elseif pendingLaunch~=nil then
+			g.launchMessage="航段载入中    Esc 取消"
+		else
+			g.launchMessage=nil
 		end
 	end
 	if g.mode ~= "pause" then

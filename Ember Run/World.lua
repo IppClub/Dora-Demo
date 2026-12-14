@@ -9,19 +9,53 @@ local World = {}
 local sections = {610,1180}
 local serviceStation = 884
 World.boundaries = sections
+local distantStructures={"FinishGate","TurbineYard"}
+
+local function distantModels()
+	local files={"Art/ServiceDeck/ServiceDeck.glb"}
+	for _,names in ipairs({distantStructures,ReliefStation.assets}) do
+		for _,name in ipairs(names) do files[#files+1]="Art/Facility/"..name..".glb" end
+	end
+	for _,file in ipairs(ReliefStation.textures()) do files[#files+1]=file end
+	return files
+end
+
+-- Textures with external GLB URIs used exclusively by the distant models.
+local distantTextures={
+	"Art/Facility/Maps/FinishConcrete-Base.jpg",
+	"Art/Facility/Maps/FinishConcrete-Normal.png",
+	"Art/Facility/Maps/FinishConcrete-ORM.png",
+	"Art/Facility/Maps/Relief-Emissive.png",
+	"Art/ServiceDeck/Enamel-Base.jpg",
+	"Art/ServiceDeck/Enamel-Normal.jpg",
+	"Art/ServiceDeck/Enamel-ORM.png",
+	"Art/ServiceDeck/Wayfinding.jpg",
+}
+
+local function missingDistantFiles()
+	local files={}
+	if D.App.platform=="Web" then
+		for _,paths in ipairs({distantModels(),distantTextures}) do
+			for _,file in ipairs(paths) do
+				if not D.Content:exist(file) then files[#files+1]=file end
+			end
+		end
+	end
+	return files
+end
 
 function World.preload()
 	local paths = {}
 	local function add(folder, names)
 		for _, name in ipairs(names) do paths[#paths+1] = "Art/"..folder..name..".glb" end
 	end
-	add("Facility/",{"Basin","Sky","Skyline","Floodway","WetAsphalt","Catchment","Dispatch","IntakeBridge","OverflowApron","Overflow","Floodgate","FinishGate","TurbineYard",
+	add("Facility/",{"Basin","Sky","Skyline","Floodway","WetAsphalt","Catchment","Dispatch","IntakeBridge","OverflowApron","Overflow","Floodgate",
 		"RelayTower","Roadblock","RecoveryCore","IonTrail","CyanGlare","Fog","Steam","Shaft","Shadow"})
-	add("Facility/",ReliefStation.assets)
-	for _,path in ipairs(ReliefStation.textures()) do paths[#paths+1] = path end
 	add("Scans/",{"Cliff-A","Cliff-B","Ridge","Utility","Cliff-A-Mirror","Cliff-B-Mirror","Ridge-Mirror"})
 	add("",{"Kestrel-Detail","Spark","SlipSpray"})
-	add("ServiceDeck/",{"ServiceDeck"})
+	if #missingDistantFiles()==0 then
+		for _,file in ipairs(distantModels()) do paths[#paths+1]=file end
+	end
 	return paths
 end
 
@@ -71,7 +105,7 @@ local function orientation(eye, p)
 	return math.deg(math.atan(eye.x-p.x,eye.z-p.z))
 end
 
-function World.new(view,camera)
+function World.new(view,camera,owner)
 	local scene = view.scene
 	local model = function(name) return mesh(scene,"Facility/"..name) end
 	-- Match the incoming light direction used for the outdoor shadow bake.
@@ -122,20 +156,59 @@ function World.new(view,camera)
 	structures[#structures+1] = {node=model("IntakeBridge"),distance=185,tail=125}
 	structures[#structures+1] = {node=model("OverflowApron"),distance=253,tail=70}
 	local overflow, overspray = model("Overflow"),model("Steam")
-	local service = Route.place(mesh(scene,"ServiceDeck/ServiceDeck"),serviceStation,0,0)
-	structures[#structures+1] = {node=service,distance=serviceStation,range=310}
 	structure("Floodgate", sections[1], 0, 0, 0)
 	structure("Floodgate", sections[2], 0, 0, 180)
-	structure("TurbineYard", 1372, 0, 0, 0)
-	structure("TurbineYard", 1583, 0, 0, 0)
-	local updateRelief = ReliefStation.new(scene)
-	local finishGate = structure("FinishGate", Route.length, 0, 0, 0)
-	local gateKey = D.PointLight3D()
-	-- Rake across the front and the lintel return from above the left pier.
-	-- The light's sphere stops above the road surface.
-	gateKey.position = Vec3(-14.5,22.5,11.5)
-	gateKey.color,gateKey.range,gateKey.intensity = Color3(0xffe1b7),21.5,210
-	finishGate:addChild(gateKey)
+	local updateRelief
+	local function installDistant()
+		local service=Route.place(mesh(scene,"ServiceDeck/ServiceDeck"),serviceStation,0,0)
+		service.visible=false
+		structures[#structures+1]={node=service,distance=serviceStation,range=310}
+		structure("TurbineYard",1372,0,0,0).visible=false
+		structure("TurbineYard",1583,0,0,0).visible=false
+		updateRelief=ReliefStation.new(scene)
+		local finishGate=structure("FinishGate",Route.length,0,0,0)
+		finishGate.visible=false
+		-- Rake across the front and the lintel return from above the left pier.
+		local gateKey=D.PointLight3D()
+		gateKey.position=Vec3(-14.5,22.5,11.5)
+		gateKey.color,gateKey.range,gateKey.intensity=Color3(0xffe1b7),21.5,210
+		finishGate:addChild(gateKey)
+	end
+
+	local distantState,alive="idle",true
+	if #missingDistantFiles()==0 then
+		installDistant()
+		distantState="ready"
+	end
+	owner:onCleanup(function() alive=false end)
+	local function prepareDistant()
+		if not alive or distantState=="ready" or distantState=="loading" then return end
+		distantState="loading"
+		D.thread(function()
+			local pending=missingDistantFiles()
+			local index,remaining,okay=1,#pending,true
+			for _=1,math.min(4,#pending) do
+				D.thread(function()
+					while alive and index<=#pending do
+						local path=pending[index]
+						index=index+1
+						local loaded=pcall(D.Content.loadAsync,D.Content,path)
+						okay=okay and loaded and D.Content:exist(path)
+						remaining=remaining-1
+					end
+				end)
+			end
+			D.wait(function() return remaining==0 or not alive end)
+			if not alive then return end
+			if okay and D.Cache then
+				local called,loaded=pcall(D.Cache.loadAsync,D.Cache,distantModels())
+				okay=called and loaded
+			end
+			if not alive then return end
+			if okay then installDistant() end
+			distantState=okay and "ready" or "error"
+		end)
+	end
 	for _, spec in ipairs({
 		{79,-33},{242,42},{364,-40},{516,26},{1251,-32},{1462,51},{1697,-42},{1904,45},
 	}) do
@@ -238,7 +311,7 @@ function World.new(view,camera)
 		sky.position = eye
 		sky.visible = cold < .99 or distance > 990
 		skyline.visible = sky.visible
-		updateRelief(g,clock,vfx,dt)
+		if updateRelief then updateRelief(g,clock,vfx,dt) end
 		for _, item in ipairs(structures) do
 			local d = item.distance-distance
 			local visible = d > -(item.tail or 320) and d < (item.range or 590)
@@ -303,7 +376,8 @@ function World.new(view,camera)
 		shadow.visible = g.mode ~= "wreck"
 	end
 
-	return {update=update, emitters=emitters, renderWetDeck=wetDeck and wetDeck.render,
+	return {update=update, emitters=emitters, renderWetDeck=wetDeck and wetDeck.render, prepareDistant=prepareDistant,
+		distantState=function() return distantState end,
 		clearFog=function() if engineFog and fogProbed then pcall(function() view:clearFog() end) end end,
 		excludeFromReflection=function(node) hiddenInReflection[#hiddenInReflection+1] = node end}
 end

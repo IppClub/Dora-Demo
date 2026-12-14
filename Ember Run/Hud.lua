@@ -113,13 +113,13 @@ function Hud.new(parent)
 	local labels = {title, subtitle, intro, call, help, left, right, speed, units,
 		route, elapsed, remaining, skims, target, turbo, event, countdown, mode, outro, metrics}
 
-	local titleW,titleH
+	local titleW,titleH,titleMessage
 	local function update(g, course)
 		local size = D.App.bufferSize
 		-- Title art is static. The moving hangar camera doesn't invalidate HUD geometry.
 		if g.mode == "title" then
-			if titleW == size.width and titleH == size.height then return end
-			titleW,titleH = size.width,size.height
+			if titleW == size.width and titleH == size.height and titleMessage==g.launchMessage then return end
+			titleW,titleH,titleMessage = size.width,size.height,g.launchMessage
 		else
 			titleW,titleH = nil,nil
 		end
@@ -142,7 +142,7 @@ function Hud.new(parent)
 			show(title, "EMBER RUN", edge-4, base+100)
 			show(intro, "穿越泄洪设施，回收推进核心。", edge+2, base+37)
 			wedge(backdrop, edge-9, base-18, 345, 40, dark)
-			show(call, "[Enter] 起飞   [Tab] 观演", edge+9, base+2)
+			show(call, g.launchMessage or "[Enter] 起飞   [Tab] 观演", edge+9, base+2)
 			show(help, "A / D 转向    Space 推进    S 空力制动", edge+2, base-38)
 			return
 		end
