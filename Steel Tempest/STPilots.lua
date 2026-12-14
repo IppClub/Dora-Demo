@@ -1,0 +1,25 @@
+-- Armor is a capacity, speed is relative to Dora, distances are in deck units.
+-- The two newest companions use squad call signs in this game.
+return {
+    {name="多萝", id="DORA", title="流星回路", trait="连击充能提高 40%", special="星轨连斩", desc="三次环斩，逐次扩大范围",
+        mech="逐星", model="Strider", weapon="星轨长剑", style="四段连斩，跃斩震退敌群", attackLabel="连斩", heavyLabel="跃斩",
+        paint=0xeeeade, trim=0xf34822, color=0x30ddff, hp=150, speed=1, dash=5.4, dashCD=.74, heavyCD=2},
+    {name="托托", id="TOTO", title="铁壁卫士", trait="正面持盾减伤 35%", special="重力崩落", desc="击飞周围敌人，获得短时护盾",
+        mech="磐卫", model="Toto", weapon="塔盾巨锤", style="迎击减伤，砸地大范围击飞", attackLabel="挥锤", heavyLabel="地震",
+        paint=0x374865, trim=0xf59d21, color=0xffb643, hp=235, speed=.72, dash=3.6, dashCD=1.12, heavyCD=2.7},
+    {name="塞拉", id="SERA", title="麦穗工坊", trait="每击破一台敌机修复 2 点装甲", special="丰收领域", desc="释放脉冲并修复 36 点装甲",
+        mech="金穗", model="Sera", weapon="弦月长镰", style="宽幅横扫，回旋牵引敌群", attackLabel="横扫", heavyLabel="回收",
+        paint=0xe3a448, trim=0x128773, color=0x64ffbc, hp=135, speed=.94, dash=4.8, dashCD=.85, heavyCD=2.35},
+    {name="提妮", id="TINIE", title="时钟核心", trait="重击冷却缩短 40%", special="时序冻结", desc="冻结全场敌机 4 秒",
+        mech="时隙", model="Tinie", weapon="相位臂炮", style="远程脉冲，蓄能光束贯穿", attackLabel="脉冲", heavyLabel="贯穿",
+        paint=0xaaa2ec, trim=0x6537bc, color=0xd8a0ff, hp=115, speed=.87, dash=4.2, dashCD=.94, heavyCD=1.2},
+    {name="若澜", id="ROLA", title="狮王之心", trait="每 10 连击增伤 5%，上限 40%", special="王权震荡", desc="大范围轰击，重创首领",
+        mech="狮王", model="Rola", weapon="震荡拳铠", style="交替重拳，双拳轰出冲击波", attackLabel="直拳", heavyLabel="轰拳", dual=true,
+        paint=0x891b18, trim=0xffb134, color=0xffda54, hp=195, speed=.82, dash=4.5, dashCD=.9, heavyCD=2.1},
+    {name="回声", id="ECHO", title="相位飞翼", trait="冲刺冷却减半，移速提升", special="光翼穿梭", desc="释放五重光波，无敌 3 秒",
+        mech="掠光", model="Echo", weapon="光翼双刃", style="高速双斩，飞掠切开整条路径", attackLabel="双斩", heavyLabel="穿梭", dual=true,
+        paint=0xf6edef, trim=0xfb6f9c, color=0xff458e, hp=95, speed=1.36, dash=8, dashCD=.37, heavyCD=1.65},
+    {name="赤焰", id="BLAZE", title="赤鬃狂热", trait="高速连爪，半血以下增伤 30%", special="熔核暴走", desc="引爆核心，6 秒攻击翻倍",
+        mech="燎原", model="Blaze", weapon="熔核钩爪", style="近身连抓，跃扑引爆三段爪击", attackLabel="撕裂", heavyLabel="猛扑", dual=true,
+        paint=0xb4160c, trim=0x312333, color=0xff5726, hp=125, speed=1.19, dash=6.6, dashCD=.57, heavyCD=1.85},
+}
