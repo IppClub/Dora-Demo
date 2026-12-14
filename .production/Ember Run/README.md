@@ -15,7 +15,7 @@ python3 -B ".production/Ember Run/mirror_scans.py"
 - `spray.py` 生成翼下喷溅模型。环境天幕使用了 [CloudDeck.prompt.txt](CloudDeck.prompt.txt) 中的图像生成提示。
 - `soundscape.py` 使用 NumPy 和 SoundFile 生成 OGG 配乐与音效。原始录音和许可见 [实地录音署名](AudioSources/CREDITS.md)。
 
-使用 Blender 3.6 重建 Kestrel K-17 机体和贴图。
+使用 Blender 3.6 重建 Kestrel K-17 机体和贴图。`vehicle.py` 将备用展示模型 `Kestrel-Hero.glb` 输出到制作目录，可用 `-- --preview /绝对路径.png` 渲染预览。`vehicle_detail.py` 生成游戏实际加载的 `Ember Run/Art/Kestrel-Detail.glb`。
 
 ```sh
 blender -b --factory-startup --python ".production/Ember Run/vehicle.py"

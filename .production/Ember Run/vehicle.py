@@ -15,7 +15,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from production_paths import ART_DIR as ART
+from production_paths import ART_DIR as ART, PRODUCTION_DIR
 TAU = 2 * math.pi
 RNG = np.random.default_rng(217)
 
@@ -529,7 +529,7 @@ def export():
     triangles = vehicle.modifiers.new("Deliver stable tangent bases", "TRIANGULATE")
     triangles.keep_custom_normals = True
     bpy.ops.object.modifier_apply(modifier=triangles.name)
-    bpy.ops.export_scene.gltf(filepath=str(ART / "Kestrel-Hero.glb"),export_format="GLB",
+    bpy.ops.export_scene.gltf(filepath=str(PRODUCTION_DIR / "Kestrel-Hero.glb"),export_format="GLB",
                              use_selection=True,export_normals=True,export_tangents=True,
                              export_cameras=False,export_lights=False)
     print(f"[KESTREL] {len(vehicle.data.vertices):,} vertices, {len(vehicle.data.polygons):,} polygons")
