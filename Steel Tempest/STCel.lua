@@ -25,6 +25,19 @@ local function taps(t)
 end
 local Cel={}
 Cel.__index=Cel
+local function background(id)
+    local bg=backgrounds[id]
+    if bg then return "Plates",bg end
+    return "Signal",id
+end
+function Cel.collectAssets(id,addAsset)
+    local sheet,index=background(id)
+    addAsset(K.art(sheet..math.ceil(index/4)))
+    rig(id,function(layer)
+        if layer.asset then addAsset(K.art(layer.asset))
+        elseif layer.poly then addAsset(K.art("Cel"..id)) end
+    end)
+end
 local function tile(file,index)
     local a=assert(D.Texture2D(K.art(file..math.ceil(index/4))))
     local w,h=a.width/2,math.floor(a.height/2)
@@ -104,9 +117,7 @@ end
 
 function Cel.new(parent,id)
     local self=setmetatable({root=K.node(parent),id=id,nodes={}},Cel)
-    local bg=backgrounds[id]
-    if bg then self.back=sprite(self.root,tile("Plates",bg))
-    else self.back=sprite(self.root,tile("Signal",id)) end
+    self.back=sprite(self.root,tile(background(id)))
     rig(id,function(layer,name,parentName) add(self,layer,name,parentName) end)
     -- Keep the light source on its moving object, even in close-ups.
     local ink={}

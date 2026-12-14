@@ -5,13 +5,16 @@ local Timing=require("STTiming")
 local Campaign=require("STCampaign")
 local pilots=require("STPilots")
 local save=require("STSave")
+local WebAssets=require("STWebAssets")
+local Scene=require("STScene")
+local Book=require("STFrames")
 local profile=Campaign.decode(save.read())
-local scene=require("STScene").new()
+local scene=Scene.new()
 local wing=require("STWing").new()
 local ui=require("STDisplay").new()
 local draft=require("STDraft").new(ui.root)
 local garage=require("STGarage").new()
-local panels=require("STFrames").new()
+local panels=Book.new()
 local pages=require("STBriefing").new()
 local keys,pad,audio=D.Keyboard,D.Controller,D.Audio
 local score=require("STScore").new(D.AudioSource)
@@ -23,6 +26,52 @@ local time,auto=0,true
 local fxAt={}
 local playing=nil
 local tracks={"harbor","rain","rain","steam","steam","rain","harbor","harbor"}
+local web=D.App.platform=="Web"
+local pending
+
+local function afterAssets(paths,description,go)
+    local missing=WebAssets.missing(paths)
+    if #missing==0 then go();return end
+    local request={label=description,loaded=0,total=#missing}
+    pending=request
+    WebAssets.load(missing,function(loaded) request.loaded=loaded end,function(ok)
+        if pending~=request then return end
+        pending=nil
+        if ok then
+            pages.timer=0
+            go()
+        else
+            pages:notify("资源加载失败    请重试")
+        end
+    end)
+end
+
+local function sortieAssets(mission,slot,endless)
+    local names={
+        "Beam","Exhaust","Sigil","Sole","Thread","Wave",
+        "ODBloom","ODClock","ODComet","ODCorona","ODFlight","ODGrain",
+        "ODGuard","ODHand","ODHoneycomb","ODLion","ODMagma","ODPinion","ODRake","ODStar",
+    }
+    local paths={}
+    local function addModel(name) paths[#paths+1]=WebAssets.model(name) end
+    addModel(pilots[slot].model)
+    for i=1,mission and profile.roster or #pilots do addModel(pilots[i].model) end
+    for _,name in ipairs(names) do addModel(name) end
+    Scene.collectCombatModels(mission,addModel)
+    for _,name in ipairs({"boost","defeat","explosion","heavy","hit","rupture","slash",
+        "ultimate","victory","toto","toto_heavy","sera","sera_heavy","tinie","tinie_heavy",
+        "rola","rola_heavy","echo","echo_heavy","blaze","blaze_heavy"}) do
+        paths[#paths+1]="Audio/"..name..".wav"
+    end
+    local id=mission and mission.id or 1
+    paths[#paths+1]="Audio/"..tracks[id]..".ogg"
+    local scoreTrack=(endless or id>=4) and "overdrive" or "breakwater"
+    paths[#paths+1]="Audio/"..scoreTrack..".ogg"
+    if not mission or mission.boss then
+        paths[#paths+1]=id==7 and "Audio/gatekeeper.ogg" or "Audio/titan.ogg"
+    end
+    return paths
+end
 
 local function sound(id)
     if profile.muted or time<(fxAt[id] or 0) then return end
@@ -58,8 +107,8 @@ local function map(id,slot)
     chapter=math.min(id or profile.cleared+1,7)
     if locked then pages:notify("这位机师尚未入队，已切回 "..b.pilot.name) end
 end
-local function launch(mission,slot,retrying,endless)
-    if mission and not Campaign.available(profile,mission.id) then return end
+local function startSortie(mission,slot,retrying,endless)
+    panels.root.visible=false
     wing:reset()
     scene:reset()
     ui:release()
@@ -79,14 +128,34 @@ local function launch(mission,slot,retrying,endless)
     b:start(not retrying)
     sound(retrying and "switch" or "boost")
 end
+local function launch(mission,slot,retrying,endless)
+    if mission and not Campaign.available(profile,mission.id) then return end
+    if web then
+        afterAssets(sortieAssets(mission,slot,endless),"出击准备",function()
+            startSortie(mission,slot,retrying,endless)
+        end)
+    else startSortie(mission,slot,retrying,endless) end
+end
 local function story(id)
-    b.phase="story"
-    panels:open(id,auto)
-    sound("page")
+    local function open()
+        b.phase="story"
+        panels:open(id,auto)
+        sound("page")
+        if web and Campaign.missions[id] then
+            WebAssets.load(WebAssets.missing(sortieAssets(Campaign.missions[id],b.slot)))
+        end
+    end
+    if web then
+        local paths=Book.assets(id)
+        paths[#paths+1]="Audio/"..tracks[id]..".ogg"
+        paths[#paths+1]="Audio/answer.ogg"
+        paths[#paths+1]="Audio/tap.wav"
+        afterAssets(paths,"剧情准备",open)
+    else open() end
 end
 local function finishStory()
-    panels.root.visible=false
     if panels.id==8 then
+        panels.root.visible=false
         profile.ending=true
         commit()
         map(7)
@@ -225,36 +294,47 @@ local function tick(dt)
         commit()
         sound("select")
     end
-    if phase=="hangar" or phase=="map" then
+    if pending then
+        if back then
+            pending=nil
+            pages.timer=0
+        else
+            pages:notify(string.format("%s    %02d%%",pending.label,100*pending.loaded//pending.total))
+        end
+    elseif phase=="hangar" or phase=="map" then
         local slot=pilotInput(phase=="map" and extra or tap)
         if slot then
-            b:select(slot)
-            if slot<=profile.roster then profile.slot=slot;commit() end
+            afterAssets({WebAssets.model(pilots[slot].model)},"机甲准备",function()
+                b:select(slot)
+                if slot<=profile.roster then profile.slot=slot;commit() end
+            end)
         end
-        if down("H") or tap.mode or extra.mode or button("y") then
+        if not pending and (down("H") or tap.mode or extra.mode or button("y")) then
             profile.hard=not profile.hard
             b.hard=profile.hard
             commit()
             sound("select")
         end
-        if upgrade then tech()
-        elseif phase=="hangar" then
-            if down("V") or tap.endless or button("rightstick") then launch(nil,b.slot,false,true)
-            elseif down("C") or tap.arcade or button("x") then launch(nil,b.slot)
-            elseif confirm then map(nil,b.slot);sound("page") end
-        elseif back then hangar(b.slot)
-        elseif (down("T") or extra.ending) and profile.cleared==7 then story(8)
-        else
-            if extra.row then
-                chapter=extra.row
-                sound("select")
-            else chapter=change(chapter,dir,7) end
-            if confirm or retry then
-                if not Campaign.available(profile,chapter) then
-                    pages:notify("先完成第 "..(chapter-1).." 章")
-                elseif retry and chapter<=profile.cleared then
-                    launch(Campaign.missions[chapter],b.slot)
-                else story(chapter) end
+        if not pending then
+            if upgrade then tech()
+            elseif phase=="hangar" then
+                if down("V") or tap.endless or button("rightstick") then launch(nil,b.slot,false,true)
+                elseif down("C") or tap.arcade or button("x") then launch(nil,b.slot)
+                elseif confirm then map(nil,b.slot);sound("page") end
+            elseif back then hangar(b.slot)
+            elseif (down("T") or extra.ending) and profile.cleared==7 then story(8)
+            else
+                if extra.row then
+                    chapter=extra.row
+                    sound("select")
+                else chapter=change(chapter,dir,7) end
+                if confirm or retry then
+                    if not Campaign.available(profile,chapter) then
+                        pages:notify("先完成第 "..(chapter-1).." 章")
+                    elseif retry and chapter<=profile.cleared then
+                        launch(Campaign.missions[chapter],b.slot)
+                    else story(chapter) end
+                end
             end
         end
     elseif phase=="story" then
@@ -374,6 +454,7 @@ ui.root:onAppEvent(function(event)
     end
 end)
 ui.root:onCleanup(function()
+    pending=nil
     score:stop(.12)
     audio:stopStream(.12)
 end)

@@ -7,6 +7,11 @@ local amber,white,muted,ink = 0xffffaa40,0xfff3f7ff,0xffb4c4d5,0xff0a121d
 local function art(name)
     local path="UI/"..name
     if D.Content:exist(path..".webp") then return path..".webp" end
+    -- The gallery delivers the hangar atlas first. Its format identifies the
+    -- rest of the gallery art when an image has yet to arrive.
+    if D.App.platform=="Web" and not D.Content:exist(path..".png") and D.Content:exist("UI/Squad.webp") then
+        return path..".webp"
+    end
     return path..".png"
 end
 
