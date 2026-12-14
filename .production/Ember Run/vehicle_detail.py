@@ -16,6 +16,7 @@ import numpy as np
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vehicle as v
+from compact_glb_images import compact_glb_images
 
 
 def palette():
@@ -351,6 +352,7 @@ def export_model():
                              use_selection=True,export_normals=True,export_tangents=True,
                              export_cameras=False,export_lights=False)
     patch_degenerate_tangents(path)
+    compact_glb_images(path)
     print(f"[KESTREL] {len(body.data.vertices):,} vertices, {len(body.data.polygons):,} triangles")
 
 
